@@ -1,0 +1,28 @@
+# Python cache / bytecode
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.claude/
+
+# Large data files, pinned by data/MANIFEST.json instead
+data/raw/
+data/interim/
+data/corpus/
+
+# References
+data/reference/
+
+# Tools data
+tools/label-studio/label-studio-data

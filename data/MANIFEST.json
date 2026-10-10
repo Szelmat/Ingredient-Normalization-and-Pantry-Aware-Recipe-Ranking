@@ -1,0 +1,13 @@
+{
+  "corpus/recipes_final_product_seed1_v1.parquet": "cecff373e168ac3f2f456a79060693f44eeca748f592b92ebdea0887c15ab409",
+  "corpus/recipes_final_product_seed1_v2.parquet": "f6331d452687117d93522c7eee961c86651d80a554f0ea00be99baf6eb84e606",
+  "interim/recipes_clean_v1.parquet": "c8dc02d559dcfa520f80b051c6bb8b15764afaddf0815b137cfc66555365ccbd",
+  "raw/recipenlg_v1.csv": "fc9828f72b869668dd33189ed3afcac16be167fb030b748c15ea5ea48c1ac2c5",
+  "raw/tasteset/TASTEset.csv": "59c797745c8e7e9cb8044122ee5e31198cd47fb31498dfb1d298ce2270a55992",
+  "samples/extraction_sample_seed1_v1.json": "15ff152c5b1187682508fab229af0bc3645e060076efab9032d301ae353f2bf1",
+  "samples/extraction_sample_seed1_v2.json": "95acb7dc8b18daad22c858d5c0d00683372442c5fd6147de76db0f69574165a3",
+  "samples/ranking_sample_seed1_v1.json": "c7f87f9b634e4951d56cb6064d3a94e4bac47b5e077480056f607eabdefcd1b0",
+  "samples/ranking_sample_seed1_v2.json": "6662a2bb84b42f08f9e209847989a24df47ee8f6f9842eb05772213c5f84e59b",
+  "samples/reserved_excluded_indices_seed1_v1.json": "ccb9e812d9c7c25a921b82565eec5c61be9e3dfdda2f1fb1e363dda838efcb90",
+  "samples/reserved_excluded_indices_seed1_v2.json": "ccb9e812d9c7c25a921b82565eec5c61be9e3dfdda2f1fb1e363dda838efcb90"
+}
