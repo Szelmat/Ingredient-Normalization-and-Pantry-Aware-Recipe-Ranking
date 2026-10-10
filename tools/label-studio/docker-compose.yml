@@ -1,0 +1,9 @@
+services:
+  label-studio:
+    image: heartexlabs/label-studio:1.23.0
+    ports:
+      - "8080:8080"
+    volumes:
+      - label_data:/label-studio/data
+volumes:
+  label_data:
