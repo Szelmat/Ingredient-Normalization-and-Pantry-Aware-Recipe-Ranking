@@ -35,7 +35,9 @@ def load_manifest(manifest_path: Path = MANIFEST_PATH) -> dict[str, str]:
 
 
 def _save_manifest(manifest: dict[str, str], manifest_path: Path) -> None:
-    manifest_path.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
+    manifest_path.write_text(
+        json.dumps(dict(sorted(manifest.items())), indent=2) + "\n"
+    )
 
 
 def _manifest_key(path: Path, manifest_path: Path) -> str:
@@ -73,7 +75,9 @@ def _serialize(df: pl.DataFrame, path: Path) -> bytes:
     return buffer.getvalue()
 
 
-def write_frame(df: pl.DataFrame, path: Path, manifest_path: Path = MANIFEST_PATH) -> None:
+def write_frame(
+    df: pl.DataFrame, path: Path, manifest_path: Path = MANIFEST_PATH
+) -> None:
     """
     Writes the dataframe to a .json or .parquet file and records its hash in the manifest.
 
@@ -87,9 +91,13 @@ def write_frame(df: pl.DataFrame, path: Path, manifest_path: Path = MANIFEST_PAT
 
     recorded = manifest.get(key)
     if recorded is not None and recorded != digest:
-        raise FileExistsError(f"{key} is frozen with a different hash, bump the version instead")
+        raise FileExistsError(
+            f"{key} is frozen with a different hash, bump the version instead"
+        )
     if path.exists() and sha256(path) != digest:
-        raise FileExistsError(f"{key} already exists with different content, bump the version instead")
+        raise FileExistsError(
+            f"{key} already exists with different content, bump the version instead"
+        )
 
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,12 +107,18 @@ def write_frame(df: pl.DataFrame, path: Path, manifest_path: Path = MANIFEST_PAT
         _save_manifest(manifest, manifest_path)
 
 
-def write_tex_table(df: pl.DataFrame, path: Path, decimal_comma: bool = True) -> None:
+def write_tex_table(
+    df: pl.DataFrame, path: Path, decimal_comma: bool = True, caption: str = ""
+) -> None:
     """Writes the dataframe as a booktabs tabular, numbers right-aligned."""
 
     def fmt(value) -> str:
         text = str(value).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
-        return text.replace(".", ",") if decimal_comma and isinstance(value, float) else text
+        return (
+            text.replace(".", ",")
+            if decimal_comma and isinstance(value, float)
+            else text
+        )
 
     align = "".join("r" if dtype.is_numeric() else "l" for dtype in df.dtypes)
     rows = [" & ".join(fmt(v) for v in row) + r" \\" for row in df.iter_rows()]
@@ -116,6 +130,96 @@ def write_tex_table(df: pl.DataFrame, path: Path, decimal_comma: bool = True) ->
         *rows,
         r"\bottomrule",
         r"\end{tabular}",
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
+_TEX_ESCAPES = {
+    "\\": r"\textbackslash{}",
+    "{": r"\{",
+    "}": r"\}",
+    "$": r"\$",
+    "&": r"\&",
+    "#": r"\#",
+    "%": r"\%",
+    "_": r"\_",
+    "^": r"\^{}",
+    "~": r"\textasciitilde{}",
+}
+
+# Monospace cells have no spaces to break at, so long ones (regexes) may break after these.
+_TEXTTT_BREAKS = "|)]"
+
+
+def _tex_escape(text: str) -> str:
+    return "".join(_TEX_ESCAPES.get(ch, ch) for ch in text)
+
+
+def _texttt(text: str) -> str:
+    # No break before a quantifier, so that "(?:es)?" is not split into "(?:es)" and "?".
+    escaped = "".join(
+        _tex_escape(ch)
+        + (r"\allowbreak{}" if ch in _TEXTTT_BREAKS and nxt not in "?*+{" else "")
+        for ch, nxt in zip(text, text[1:] + " ")
+    )
+    return rf"\texttt{{{escaped}}}"
+
+
+def write_tex_longtable(
+    df: pl.DataFrame,
+    path: Path,
+    decimal_comma: bool = True,
+    caption: str = "",
+    label: str = "",
+    align: str | None = None,
+    monospace: tuple[str, ...] = (),
+) -> None:
+    """
+    Writes the dataframe as a booktabs longtable that repeats its header on every page.
+
+    align overrides the column spec (default: numbers right, text left), e.g. a p{} column for long text.
+    The monospace columns are set in \\texttt with break points, for regexes and other code.
+    """
+
+    def fmt(value, monospace_col: bool) -> str:
+        if monospace_col:
+            return _texttt(str(value))
+        text = _tex_escape(str(value))
+        return (
+            text.replace(".", ",")
+            if decimal_comma and isinstance(value, float)
+            else text
+        )
+
+    if align is None:
+        align = "".join("r" if dtype.is_numeric() else "l" for dtype in df.dtypes)
+    is_mono = [c in monospace for c in df.columns]
+    header = [
+        r"\toprule",
+        " & ".join(_tex_escape(c) for c in df.columns) + r" \\",
+        r"\midrule",
+    ]
+    rows = [
+        " & ".join(fmt(v, m) for v, m in zip(row, is_mono)) + r" \\"
+        for row in df.iter_rows()
+    ]
+    first_head = []
+    if caption:
+        first_head.append(
+            rf"\caption{{{caption}}}" + (rf"\label{{{label}}}" if label else "") + r" \\"
+        )
+    lines = [
+        rf"\begin{{longtable}}{{{align}}}",
+        *first_head,
+        *header,
+        r"\endfirsthead",
+        *header,
+        r"\endhead",
+        r"\bottomrule",
+        r"\endfoot",
+        *rows,
+        r"\end{longtable}",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n")
