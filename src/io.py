@@ -55,13 +55,20 @@ def verify(path: Path, manifest_path: Path = MANIFEST_PATH) -> None:
         raise ChecksumError(f"{key} has hash {actual}, manifest expects {expected}")
 
 
-def read_frame(path: Path, manifest_path: Path = MANIFEST_PATH) -> pl.DataFrame:
-    """Loads a frozen .csv, .json or .parquet file after verifying its hash."""
+def read_frame(
+    path: Path, manifest_path: Path = MANIFEST_PATH, columns: list[str] | None = None
+) -> pl.DataFrame:
+    """Loads a frozen .csv, .json or .parquet file after verifying its hash.
+    columns loads only those columns, which saves memory on the 2 GB corpus."""
     verify(path, manifest_path)
-    readers = {".csv": pl.read_csv, ".json": pl.read_json, ".parquet": pl.read_parquet}
-    if path.suffix not in readers:
-        raise ValueError(f"Unsupported file type: {path.suffix}")
-    return readers[path.suffix](path)
+    if path.suffix == ".csv":
+        return pl.read_csv(path, columns=columns)
+    if path.suffix == ".parquet":
+        return pl.read_parquet(path, columns=columns)
+    if path.suffix == ".json":
+        df = pl.read_json(path)
+        return df.select(columns) if columns else df
+    raise ValueError(f"Unsupported file type: {path.suffix}")
 
 
 def _serialize(df: pl.DataFrame, path: Path) -> bytes:
@@ -108,11 +115,27 @@ def write_frame(
 
 
 def write_tex_table(
-    df: pl.DataFrame, path: Path, decimal_comma: bool = True, caption: str = ""
+    df: pl.DataFrame,
+    path: Path,
+    decimal_comma: bool = True,
+    caption: str = "",
+    thousands_sep: bool = True,
+    align: str | None = None,
+    label: str = "",
+    note: str = "",
+    full_width: bool = False,
 ) -> None:
-    """Writes the dataframe as a booktabs tabular, numbers right-aligned."""
+    """Writes the dataframe as a booktabs tabular, numbers right-aligned, missing values as "--".
+    align overrides the column spec, e.g. a p{} column for long text. With a caption the tabular is put in a
+    table environment with the caption, label and a note below it; caption, label and note are LaTeX as is.
+    full_width makes it a tabularx over the text width, where the number columns share the width and their
+    headers wrap; it needs \\usepackage{tabularx}."""
 
     def fmt(value) -> str:
+        if value is None:
+            return "--"
+        if thousands_sep and isinstance(value, int):
+            return f"{value:,}".replace(",", r"\,")
         text = str(value).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
         return (
             text.replace(".", ",")
@@ -120,106 +143,32 @@ def write_tex_table(
             else text
         )
 
-    align = "".join("r" if dtype.is_numeric() else "l" for dtype in df.dtypes)
+    if align is None and full_width:
+        columns = "".join(r">{\raggedleft\arraybackslash}X" if dtype.is_numeric() else "l" for dtype in df.dtypes)
+        align = f"@{{}}{columns}@{{}}"
+    elif align is None:
+        align = "".join("r" if dtype.is_numeric() else "l" for dtype in df.dtypes)
+    environment = "tabularx" if full_width else "tabular"
+    width = r"{\textwidth}" if full_width else ""
     rows = [" & ".join(fmt(v) for v in row) + r" \\" for row in df.iter_rows()]
     lines = [
-        rf"\begin{{tabular}}{{{align}}}",
+        rf"\begin{{{environment}}}{width}{{{align}}}",
         r"\toprule",
         " & ".join(fmt(c) for c in df.columns) + r" \\",
         r"\midrule",
         *rows,
         r"\bottomrule",
-        r"\end{tabular}",
+        rf"\end{{{environment}}}",
     ]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines) + "\n")
-
-
-_TEX_ESCAPES = {
-    "\\": r"\textbackslash{}",
-    "{": r"\{",
-    "}": r"\}",
-    "$": r"\$",
-    "&": r"\&",
-    "#": r"\#",
-    "%": r"\%",
-    "_": r"\_",
-    "^": r"\^{}",
-    "~": r"\textasciitilde{}",
-}
-
-# Monospace cells have no spaces to break at, so long ones (regexes) may break after these.
-_TEXTTT_BREAKS = "|)]"
-
-
-def _tex_escape(text: str) -> str:
-    return "".join(_TEX_ESCAPES.get(ch, ch) for ch in text)
-
-
-def _texttt(text: str) -> str:
-    # No break before a quantifier, so that "(?:es)?" is not split into "(?:es)" and "?".
-    escaped = "".join(
-        _tex_escape(ch)
-        + (r"\allowbreak{}" if ch in _TEXTTT_BREAKS and nxt not in "?*+{" else "")
-        for ch, nxt in zip(text, text[1:] + " ")
-    )
-    return rf"\texttt{{{escaped}}}"
-
-
-def write_tex_longtable(
-    df: pl.DataFrame,
-    path: Path,
-    decimal_comma: bool = True,
-    caption: str = "",
-    label: str = "",
-    align: str | None = None,
-    monospace: tuple[str, ...] = (),
-) -> None:
-    """
-    Writes the dataframe as a booktabs longtable that repeats its header on every page.
-
-    align overrides the column spec (default: numbers right, text left), e.g. a p{} column for long text.
-    The monospace columns are set in \\texttt with break points, for regexes and other code.
-    """
-
-    def fmt(value, monospace_col: bool) -> str:
-        if monospace_col:
-            return _texttt(str(value))
-        text = _tex_escape(str(value))
-        return (
-            text.replace(".", ",")
-            if decimal_comma and isinstance(value, float)
-            else text
-        )
-
-    if align is None:
-        align = "".join("r" if dtype.is_numeric() else "l" for dtype in df.dtypes)
-    is_mono = [c in monospace for c in df.columns]
-    header = [
-        r"\toprule",
-        " & ".join(_tex_escape(c) for c in df.columns) + r" \\",
-        r"\midrule",
-    ]
-    rows = [
-        " & ".join(fmt(v, m) for v, m in zip(row, is_mono)) + r" \\"
-        for row in df.iter_rows()
-    ]
-    first_head = []
     if caption:
-        first_head.append(
-            rf"\caption{{{caption}}}" + (rf"\label{{{label}}}" if label else "") + r" \\"
-        )
-    lines = [
-        rf"\begin{{longtable}}{{{align}}}",
-        *first_head,
-        *header,
-        r"\endfirsthead",
-        *header,
-        r"\endhead",
-        r"\bottomrule",
-        r"\endfoot",
-        *rows,
-        r"\end{longtable}",
-    ]
+        lines = [
+            r"\begin{table}[htbp]",
+            r"\centering",
+            rf"\caption{{{caption}}}",
+            *([rf"\label{{{label}}}"] if label else []),
+            *lines,
+            *([r"\par\smallskip", rf"{{\footnotesize {note}\par}}"] if note else []),
+            r"\end{table}",
+        ]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n")

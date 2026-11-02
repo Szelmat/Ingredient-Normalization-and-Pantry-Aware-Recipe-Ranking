@@ -1,6 +1,11 @@
+import shutil
+import subprocess
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
+from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
@@ -57,9 +62,27 @@ HU_COLUMN_LABELS = {
     "mixed number": "vegyes szám",
     "decimal": "tizedes tört",
     "parenthesized package size": "zárójeles kiszerelés",
-    "unit": "mértékegység",
     "no unit": "nincs felismert mértékegység",
     "no number": "nincs szám",
+}
+# Cleaning rules, for the cleaning table.
+HU_FIX_LABELS = {
+    "&frac remnant": "&frac-maradvány",
+    "named HTML entity": "nevesített HTML-entitás",
+    "numeric HTML entity": "numerikus HTML-entitás",
+    "HTML tag": "HTML-címke",
+    "backslash fraction": "fordított perjeles tört",
+    "glued mixed number": "egybeírt vegyes szám",
+    "repeated whitespace": "ismétlődő szóköz",
+    "line-start fraction code": "sor eleji törtkód",
+    "fraction code range": "törtkód-tartomány",
+    "mixed number without slash": "törtvonal nélküli vegyes szám",
+    "line-start collapsed mixed number": "sor eleji összevont vegyes szám",
+    "alternative after or": "„or” utáni törtkód",
+    "fraction code candidate": "törtkódgyanús sor",
+    "leading/trailing whitespace": "szóköz a sor elején/végén",
+    "empty line": "üres sor",
+    "None placeholder": "„None” helykitöltő",
 }
 # Column groups in table order, as (label, number of columns).
 HU_COLUMN_GROUPS = [
@@ -75,7 +98,21 @@ HU_ROW_LABELS = {
 }
 
 
+def _register_tex_gyre() -> None:
+    """TeX Gyre Termes ships with TeX Live, outside the system font paths, so matplotlib does not find it on its own."""
+    kpsewhich = shutil.which("kpsewhich")
+    if kpsewhich is None:
+        return
+    regular = subprocess.run(
+        [kpsewhich, "texgyretermes-regular.otf"], capture_output=True, text=True
+    ).stdout.strip()
+    if regular:
+        for path in Path(regular).parent.glob("texgyretermes-*.otf"):
+            font_manager.fontManager.addfont(path)
+
+
 def apply_style() -> None:
+    _register_tex_gyre()
     plt.style.use(STYLE)
 
 
@@ -178,6 +215,80 @@ def notation_heatmap(table: pl.DataFrame) -> Figure:
     cbar.set_label("A hozzávalósorok aránya")
     cbar.outline.set_visible(False)
     cbar.ax.tick_params(labelsize=7)
+    return fig
+
+
+KEPT_COLOR = "#6da7ec"
+REMOVED_COLOR = "#184f95"
+
+
+def _score_histogram(
+    ax, scores: pl.Series, threshold: float, title: str, ylabel: str
+) -> None:
+    # No match scores below the lowest tenth present, so the axis starts there.
+    low = np.floor(scores.to_numpy().min() * 10) / 10
+    bins = np.linspace(0, 1, 41)
+    counts, edges = np.histogram(scores.to_numpy(), bins=bins)
+    colors = [REMOVED_COLOR if left >= threshold else KEPT_COLOR for left in edges[:-1]]
+    ax.bar(
+        edges[:-1],
+        counts,
+        width=np.diff(edges),
+        align="edge",
+        color=colors,
+        edgecolor="white",
+        linewidth=0.6,
+    )
+    ax.axvline(threshold, color=TEXT_COLOR, linewidth=0.8, linestyle="--")
+    ax.text(
+        threshold,
+        0.97,
+        f"küszöb ({hu_number(threshold)}) ",
+        transform=ax.get_xaxis_transform(),
+        ha="right",
+        va="top",
+        fontsize=7,
+    )
+    if title != "":
+        ax.set_title(title, fontsize=9, loc="left")
+    ax.set_xlabel("A legjobb egyezés pontszáma")
+    ax.set_ylabel(ylabel)
+    ax.set_xlim(low, 1)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: hu_number(x)))
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e3", linewidth=0.5)
+    ax.set_axisbelow(True)
+
+
+def tasteset_overlap(
+    corpus_best: pl.Series, threshold: float, corpus_size: int
+) -> Figure:
+    """Best TASTEset match score per corpus candidate recipe, before the copies are removed from the corpus.
+    corpus_size is the number of recipes left in the corpus, candidates or not."""
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH_IN, 2.6))
+    _score_histogram(ax, corpus_best, threshold, "", "Korpuszreceptek")
+    removed = int((corpus_best >= threshold).sum())
+    ax.text(
+        threshold + 0.01,
+        0.6,
+        f"törölve a korpuszból:\n{hu_int(removed)} recept",
+        transform=ax.get_xaxis_transform(),
+        ha="left",
+        va="top",
+        fontsize=7,
+        color=TEXT_COLOR,
+    )
+    ax.text(
+        0.03,
+        0.6,
+        f"megtartott jelöltek: {hu_int(len(corpus_best) - removed)}\n"
+        f"(a korpuszban összesen\n{hu_int(corpus_size)} recept marad)",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7,
+        color=TEXT_COLOR,
+    )
     return fig
 
 

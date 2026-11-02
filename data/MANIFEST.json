@@ -1,13 +1,20 @@
 {
   "corpus/recipes_final_product_seed1_v1.parquet": "cecff373e168ac3f2f456a79060693f44eeca748f592b92ebdea0887c15ab409",
   "corpus/recipes_final_product_seed1_v2.parquet": "f6331d452687117d93522c7eee961c86651d80a554f0ea00be99baf6eb84e606",
+  "corpus/recipes_final_product_seed1_v3.parquet": "d8c5156ea477932eb0eb046a0a5e0ed237ff6ab1ad4a79cf8fda871ca5c34eb0",
   "interim/recipes_clean_v1.parquet": "c8dc02d559dcfa520f80b051c6bb8b15764afaddf0815b137cfc66555365ccbd",
+  "interim/recipes_clean_v2.parquet": "1ddc58fafcc84396700cbbe8fb7606e490da3b5ba930e1efe8aa8ddbc10e5d15",
+  "interim/tasteset_candidates_v2.json": "09028cb5ead1c8492f44b6886f3712b595a40aa1db113a56f1ea6f83bf943b82",
+  "interim/tasteset_copies_v2.json": "92d645afc2612c39ddf95402ceeb1660fc7bb890394c953ede78a607fc564c9e",
   "raw/recipenlg_v1.csv": "fc9828f72b869668dd33189ed3afcac16be167fb030b748c15ea5ea48c1ac2c5",
   "raw/tasteset/TASTEset.csv": "59c797745c8e7e9cb8044122ee5e31198cd47fb31498dfb1d298ce2270a55992",
   "samples/extraction_sample_seed1_v1.json": "15ff152c5b1187682508fab229af0bc3645e060076efab9032d301ae353f2bf1",
   "samples/extraction_sample_seed1_v2.json": "95acb7dc8b18daad22c858d5c0d00683372442c5fd6147de76db0f69574165a3",
+  "samples/extraction_sample_seed1_v3.json": "bee88416af6926a7f0e3e63bf72652b7386dceb3325ad75e815b3c612e097d89",
   "samples/ranking_sample_seed1_v1.json": "c7f87f9b634e4951d56cb6064d3a94e4bac47b5e077480056f607eabdefcd1b0",
   "samples/ranking_sample_seed1_v2.json": "6662a2bb84b42f08f9e209847989a24df47ee8f6f9842eb05772213c5f84e59b",
+  "samples/ranking_sample_seed1_v3.json": "41eeabdbc1947cfd316de231b6ad2a9d4515ed9704f7b186e98d451a4d34d727",
   "samples/reserved_excluded_indices_seed1_v1.json": "ccb9e812d9c7c25a921b82565eec5c61be9e3dfdda2f1fb1e363dda838efcb90",
-  "samples/reserved_excluded_indices_seed1_v2.json": "ccb9e812d9c7c25a921b82565eec5c61be9e3dfdda2f1fb1e363dda838efcb90"
+  "samples/reserved_excluded_indices_seed1_v2.json": "ccb9e812d9c7c25a921b82565eec5c61be9e3dfdda2f1fb1e363dda838efcb90",
+  "samples/reserved_excluded_indices_seed1_v3.json": "55574a34d19bb36343f7d44b54e38a1898d7581cdd24c0f864f5bba55428bc36"
 }
