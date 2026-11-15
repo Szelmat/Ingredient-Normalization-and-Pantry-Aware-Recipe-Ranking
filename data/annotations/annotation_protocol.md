@@ -8,8 +8,10 @@ Whether it is a size or an amount is decided after extraction, not during annota
 if an ingredient has a count and also a `QUANTITY` + length unit (`inch`, `in`, `cm`, ...), the length is read as a size.
 
 Reason: "number + unit" is one of the most common patterns in TASTEset, so a model will tag it as `QUANTITY` + `UNIT`
-whatever its role. Size-as-`PHYSICAL_QUALITY` labels are rare and inconsistent in TASTEset, and gold labels using them
-would mostly penalise the model for a distinction the training data barely teaches.
+whatever its role. TASTEset labels sizes inconsistently: the same phrase is `QUANTITY` + `UNIT` in
+`6 flour tortillas (6 inch)` and `PHYSICAL_QUALITY` in `8 tortillas (6-inch, warmed)`, both about equally often.
+Gold labels using `PHYSICAL_QUALITY` would mostly penalise the model for a distinction the training data does not
+teach consistently. Cutting instructions stay `PROCESS`, as in TASTEset (`cut into 1/2-inch strips`).
 
 Keep the count and the size as separate spans. "count, then size, then item" is not a range:
 

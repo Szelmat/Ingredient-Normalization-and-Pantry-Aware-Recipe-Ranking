@@ -180,6 +180,30 @@ same seed. Never overwrite a frozen version; bump it instead.
 | `samples/ranking_sample_seed1_v3.json` | 100 | same run as above |
 | `samples/reserved_excluded_indices_seed1_v3.json` | 200 | row-index log of all rows excluded from `corpus/` (both samples combined) |
 | `corpus/recipes_final_product_seed1_v3.parquet` | 2,230,206 | remainder of `interim/` after removing the two samples above |
+| `predictions/extraction_ingredient_parser_seed1_v3.json` | 100 | `scripts/label_ingredient_parser.py`, ingredient-parser 2.10.0 on `samples/extraction_sample_seed1_v3.json` |
+
+### `predictions/`
+
+Entity labels predicted for the extraction sample, in the same span format as the gold:
+character offsets into the recipe's `ingredients` string, with TASTEset labels.
+Each row has `index`, `ingredients`, `spans` (`start`, `end`, `label`, `text`) and,
+where the predictor has them, its own tokens.
+
+`extraction_ingredient_parser_seed1_v3.json` is produced by
+[ingredient-parser](https://github.com/strangetom/ingredient-parser) 2.10.0
+(`src/ingredient_parser_baseline.py`). The parser normalises a line before tagging it
+(`1/2` -> `#1$2`, `cups` -> `cup`, `3 to 4` -> `3-4`), so each token is located in the
+original line by a character alignment; all 4,619 tokens of the sample are located.
+Its labels are mapped as `QTY` -> `QUANTITY`, `UNIT` -> `UNIT`, name tokens
+(`B_NAME_TOK`, `I_NAME_TOK`, `NAME_VAR`, `NAME_MOD`) -> `FOOD`, `SIZE` -> `PHYSICAL_QUALITY`,
+`PREP` -> `PROCESS`, `PURPOSE` -> `PURPOSE`; `COMMENT`, `PUNC` and `NAME_SEP` tokens
+are left out of every span. Consecutive tokens with the same label form one span, except
+that `B_NAME_TOK` starts a new `FOOD` span and a conjunction (`and`, `or`) splits any
+other label, the way TASTEset and the gold label `cooked and chopped`. Each span keeps
+the parser's labels in `source_labels`, and `tokens` holds the parser's tokens with
+offsets, labels and marginal scores, so spans can be rebuilt with another mapping
+without running the parser again. The parser has no label for `COLOR`, `TASTE`,
+`PART`, `TRADE_NAME`, `DIET` or `EXAMPLE`, so its recall on those is zero by construction.
 
 The TASTEset format step was added on 2026-10-29 without a version bump:
 `interim/recipes_clean_v2.parquet`, `interim/tasteset_copies_v2.json` and the `v3`
@@ -211,15 +235,15 @@ of them contained an `&frac` remnant, so the sample contents are identical;
 | Labels | `samples/extraction_sample_seed1_v3.json`: all 100 recipes, same `index` values and identical `ingredients` text |
 | Tool | Label Studio 1.23.0 (`tools/label-studio/docker-compose.yml`), project "Ingredient Labeling - Extraction" |
 | Format | Label Studio "JSON" export (not JSON-MIN or CONLL, which drop relations and overlapping spans) |
-| Labeling period | 2026-10-28 to 2026-11-14 |
+| Labeling period | 2026-10-28 to 2026-11-14; on 2026-11-15 `packed` in tasks 69 and 74 was relabeled from `PROCESS` to `PHYSICAL_QUALITY` |
 | Annotations | one per recipe, no skipped recipes; no recipe was labeled twice, so no inter-annotator agreement is computed |
 | Lines | 877 ingredient lines, 867 with labels; the 10 unlabeled lines are out of scope (non-food items, see the protocol) |
 | Spans | 3,275 |
 | Relations | 6, in tasks 61, 74, 82, 83, 86 and 89 |
-| SHA-256 | `bc038ad9efcdbc27ed6bcefc0272a18496f71a08d34b6302a15bc10281de9966` (pinned in `MANIFEST.json`) |
+| SHA-256 | `3d20c7232ea4998443b5776390ea75986ec68d7678f851dab327a2ab4a88b572` (pinned in `MANIFEST.json`) |
 
 The label set is TASTEset's 15 entity types, with the same character-offset spans. Counts: `FOOD` (914),
-`QUANTITY` (903), `UNIT` (796), `PROCESS` (321), `PHYSICAL_QUALITY` (141), `COLOR` (86), `TRADE_NAME` (31),
+`QUANTITY` (903), `UNIT` (796), `PROCESS` (319), `PHYSICAL_QUALITY` (143), `COLOR` (86), `TRADE_NAME` (31),
 `DIET` (20), `TASTE` (17), `PURPOSE` (15), `EXAMPLE` (14), `PART` (11), `POSSIBLE_SUBSTITUTE` (4),
 `EXCLUDED` (1), `EXCLUSIVE` (1).
 
