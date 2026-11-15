@@ -1,0 +1,94 @@
+{
+  "criterion": "An ingredient line that has labels must also have a label identifying the ingredient (FOOD or TRADE_NAME). Lines without any label are out of scope.",
+  "corrections": [
+    {
+      "recipe": 171,
+      "line": "½ cup raspberry",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[6, 15]], "type": "FOOD", "text": "raspberry"}]
+    },
+    {
+      "recipe": 171,
+      "line": "1 cup water",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[22, 27]], "type": "FOOD", "text": "water"}]
+    },
+    {
+      "recipe": 171,
+      "line": "½ cup lemon juice",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[34, 45]], "type": "FOOD", "text": "lemon juice"}]
+    },
+    {
+      "recipe": 212,
+      "line": "2 cups fresh basil",
+      "reason": "Food name left unlabeled. 'fresh' is PHYSICAL_QUALITY, as in the other 'fresh basil' lines.",
+      "remove": [],
+      "add": [
+        {"spans": [[37, 42]], "type": "PHYSICAL_QUALITY", "text": "fresh"},
+        {"spans": [[43, 48]], "type": "FOOD", "text": "basil"}
+      ]
+    },
+    {
+      "recipe": 413,
+      "line": "1/2 cup corn syrup (golden, if not use the transparent one)",
+      "reason": "The ingredient was merged with its substitute into one POSSIBLE_SUBSTITUTE entity. Corn syrup is the ingredient, the transparent kind is the substitute.",
+      "remove": [{"spans": [[41, 51], [76, 87]], "type": "POSSIBLE_SUBSTITUTE", "text": "corn syrup transparent"}],
+      "add": [
+        {"spans": [[41, 51]], "type": "FOOD", "text": "corn syrup"},
+        {"spans": [[76, 87]], "type": "POSSIBLE_SUBSTITUTE", "text": "transparent"}
+      ]
+    },
+    {
+      "recipe": 578,
+      "line": "2 lbs pork roast",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[6, 16]], "type": "FOOD", "text": "pork roast"}]
+    },
+    {
+      "recipe": 582,
+      "line": "1 ounce ranch dressing mix",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[76, 94]], "type": "FOOD", "text": "ranch dressing mix"}]
+    },
+    {
+      "recipe": 583,
+      "line": "2 acorn squash",
+      "reason": "Food name left unlabeled.",
+      "remove": [],
+      "add": [{"spans": [[2, 14]], "type": "FOOD", "text": "acorn squash"}]
+    },
+    {
+      "recipe": 588,
+      "line": "2/3 cup granulated sugar",
+      "reason": "Food name left unlabeled. 'granulated' is PHYSICAL_QUALITY, as in the other 'granulated sugar' lines.",
+      "remove": [],
+      "add": [
+        {"spans": [[49, 59]], "type": "PHYSICAL_QUALITY", "text": "granulated"},
+        {"spans": [[60, 65]], "type": "FOOD", "text": "sugar"}
+      ]
+    },
+    {
+      "recipe": 588,
+      "line": "2 cups all-purpose flour",
+      "reason": "Food name left unlabeled. One FOOD span, as in the other 'all-purpose flour' lines.",
+      "remove": [],
+      "add": [{"spans": [[118, 135]], "type": "FOOD", "text": "all-purpose flour"}]
+    },
+    {
+      "recipe": 942,
+      "line": "2 sticks butter (must be BUTTER)",
+      "reason": "EXCLUSIVE was put on the ingredient name instead of the word stating the restriction, as in 'butter (not margarine)', where butter is FOOD.",
+      "remove": [{"spans": [[9, 15]], "type": "EXCLUSIVE", "text": "butter"}],
+      "add": [
+        {"spans": [[9, 15]], "type": "FOOD", "text": "butter"},
+        {"spans": [[25, 31]], "type": "EXCLUSIVE", "text": "BUTTER"}
+      ]
+    }
+  ]
+}
