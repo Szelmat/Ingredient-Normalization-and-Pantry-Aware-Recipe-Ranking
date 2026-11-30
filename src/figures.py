@@ -292,6 +292,49 @@ def tasteset_overlap(
     return fig
 
 
+# Three steps of the thesis blue (SEQUENTIAL_BLUE), light to dark, so they also separate in grayscale print;
+# F1, the headline score, is the darkest.
+METRIC_COLORS = {"precision": "#9ec5f4", "recall": "#3987e5", "f1": "#184f95"}
+HU_METRIC_LABELS = {"precision": "Pontosság", "recall": "Felidézés", "f1": "F1"}
+
+
+def extraction_scores(strict: pl.DataFrame) -> Figure:
+    """Strict precision, recall and F1 of one system, per label and overall. strict has the columns label,
+    precision, recall and f1, one row per label in plotting order; labels starting with "overall" are drawn
+    after a gap, as the summary rows."""
+    labels = strict["label"].to_list()
+    n_detail = sum(1 for label in labels if not label.startswith("overall"))
+    # A gap of one group between the per-label and the overall scores.
+    x = np.array([i if i < n_detail else i + 0.6 for i in range(len(labels))])
+    width = 0.26
+
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH_IN, 2.8))
+    for offset, (metric, color) in zip((-width, 0, width), METRIC_COLORS.items()):
+        values = strict[metric].to_numpy()
+        ax.bar(x + offset, values, width=width - 0.03, color=color, label=HU_METRIC_LABELS[metric])
+        if metric == "f1":
+            for xi, value in zip(x + offset, values):
+                ax.text(xi, value + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
+                        color=TEXT_COLOR)
+
+    tick_labels = [
+        {"overall": "összesen", "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY"}.get(label, label)
+        for label in labels
+    ]
+    # Multi-line labels centered line by line, so each stays under its own group.
+    ax.set_xticks(x, tick_labels, fontsize=7, multialignment="center")
+    ax.axvline((x[n_detail - 1] + x[n_detail]) / 2, color="#c9c9c6", linewidth=0.6)
+    ax.set_ylim(0, 1.08)
+    ax.set_yticks(np.linspace(0, 1, 6))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: hu_number(y)))
+    ax.set_ylabel("Pontszám (szigorú)")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e3", linewidth=0.5)
+    ax.set_axisbelow(True)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=3, frameon=False, fontsize=8)
+    return fig
+
+
 def save(fig: Figure, name: str) -> None:
     io.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(io.FIGURES_DIR / f"{name}.pdf")

@@ -180,14 +180,16 @@ same seed. Never overwrite a frozen version; bump it instead.
 | `samples/ranking_sample_seed1_v3.json` | 100 | same run as above |
 | `samples/reserved_excluded_indices_seed1_v3.json` | 200 | row-index log of all rows excluded from `corpus/` (both samples combined) |
 | `corpus/recipes_final_product_seed1_v3.parquet` | 2,230,206 | remainder of `interim/` after removing the two samples above |
-| `predictions/extraction_ingredient_parser_seed1_v3.json` | 100 | `scripts/label_ingredient_parser.py`, ingredient-parser 2.10.0 on `samples/extraction_sample_seed1_v3.json` |
+| `predictions/extraction_ingredient_parser_seed1_v3.json` | 100 | `scripts/predict.py --system ingredient-parser`, ingredient-parser 2.10.0 on `samples/extraction_sample_seed1_v3.json` |
+| `predictions/extraction_transformer_seed1_v3.json` | 100 | `scripts/predict.py --system transformer`, `models/transformer_tasteset_seed1` on `samples/extraction_sample_seed1_v3.json` |
 
 ### `predictions/`
 
 Entity labels predicted for the extraction sample, in the same span format as the gold:
 character offsets into the recipe's `ingredients` string, with TASTEset labels.
 Each row has `index`, `ingredients`, `spans` (`start`, `end`, `label`, `text`) and,
-where the predictor has them, its own tokens.
+where the predictor has them, its own tokens. Every span's `text` is checked against the
+text at its offsets before the file is written (`src/predictions.py`).
 
 `extraction_ingredient_parser_seed1_v3.json` is produced by
 [ingredient-parser](https://github.com/strangetom/ingredient-parser) 2.10.0
@@ -195,15 +197,32 @@ where the predictor has them, its own tokens.
 (`1/2` -> `#1$2`, `cups` -> `cup`, `3 to 4` -> `3-4`), so each token is located in the
 original line by a character alignment; all 4,619 tokens of the sample are located.
 Its labels are mapped as `QTY` -> `QUANTITY`, `UNIT` -> `UNIT`, name tokens
-(`B_NAME_TOK`, `I_NAME_TOK`, `NAME_VAR`, `NAME_MOD`) -> `FOOD`, `SIZE` -> `PHYSICAL_QUALITY`,
+(`B_NAME_TOK`, `I_NAME_TOK`, `NAME_VAR`) -> `FOOD`, `SIZE` and `NAME_MOD` (a modifier shared by
+several names, e.g. `fresh` in `fresh cilantro or parsley`) -> `PHYSICAL_QUALITY`,
 `PREP` -> `PROCESS`, `PURPOSE` -> `PURPOSE`; `COMMENT`, `PUNC` and `NAME_SEP` tokens
 are left out of every span. Consecutive tokens with the same label form one span, except
 that `B_NAME_TOK` starts a new `FOOD` span and a conjunction (`and`, `or`) splits any
-other label, the way TASTEset and the gold label `cooked and chopped`. Each span keeps
+other label, the way TASTEset and the gold label `cooked and chopped`. A unit keeps its
+abbreviation period (`tsp.`, `c.`), which the parser strips or tags as `PUNC`. Each span keeps
 the parser's labels in `source_labels`, and `tokens` holds the parser's tokens with
 offsets, labels and marginal scores, so spans can be rebuilt with another mapping
 without running the parser again. The parser has no label for `COLOR`, `TASTE`,
 `PART`, `TRADE_NAME`, `DIET` or `EXAMPLE`, so its recall on those is zero by construction.
+
+`extraction_transformer_seed1_v3.json` is produced by `models/transformer_tasteset_seed1`: a pretrained
+encoder with a new token-classification head, fine-tuned by `scripts/train_transformer.py` with the transformers
+`Trainer` (seed 1) on all 1,000 TASTEset recipes with the label corrections. The base model, the training data
+and the number of epochs were chosen by 5-fold cross-validation on TASTEset (folds of 200 recipes, split by
+recipe). The base models are `distilbert/distilbert-base-uncased` (Hub revision `12040acc`) and
+`microsoft/MiniLM-L12-H384-uncased` (Hub revision `44acabbe`), both uncased. The training data is either TASTEset as it is, or
+TASTEset plus an abbreviated copy of every line with a unit written in full (`2 cups` -> `2 c.`, with
+abbreviations from the corpus notation patterns; the original lines are kept). Every model is scored on the dev
+fold and on its abbreviated copy, and the combination and epoch count with the best mean of the two all-label F1
+scores is chosen. `training_log.json` in the model directory names the chosen base model and lists the folds and
+the per-fold, per-epoch scores. The model labels each line's words with BIO tags, a word taking its first
+subword's label (the pipeline's `aggregation_strategy="first"`), so spans always cover whole words. At inference
+a word also ends where digits meet letters, so a unit written without a space (`1/2oz`, `200g`) gets its own span;
+a name starting with digits (`7up`) is split too. Each span has a `score`, the mean probability of its words' labels.
 
 The TASTEset format step was added on 2026-10-29 without a version bump:
 `interim/recipes_clean_v2.parquet`, `interim/tasteset_copies_v2.json` and the `v3`

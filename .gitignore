@@ -26,3 +26,6 @@ data/reference/
 
 # Tools data
 tools/label-studio/label-studio-data
+
+# Trained models, too large for git; the training log in each records how it was made
+models/

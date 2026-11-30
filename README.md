@@ -10,9 +10,16 @@ src/
   validation.py    # overlap checks between samples
   profiling.py     # domain extraction, notation regexes, per-site share tables
   figures.py       # heatmap and shared plot style
+  ingredient_parser_baseline.py  # ingredient-parser labels -> TASTEset spans with character offsets
+  extraction_eval.py  # nervaluate scores of every system against the gold, lenient FOOD rule, bootstrap
+  transformer_extractor.py  # candidate base models, TASTEset lines, augmentation, BIO labels, dev F1, inference pipeline
+  predictions.py   # the prediction files: systems, paths, span schema, read and write; line splitting
 scripts/
   clean.py         # raw -> interim, run once
   sample.py        # interim -> samples + corpus, run once
+  predict.py                  # extraction sample -> predictions of one system (--system), run once per system
+  train_transformer.py        # TASTEset -> models/transformer_tasteset_seed1: cross-validation, then the final model
+  evaluate_extraction.py      # prints the strict scores of every system
 notebooks/
   01_corpus_profiling.ipynb   # read-only: notation heterogeneity, figures
   02_cleaning_report.ipynb    # read-only: before/after cleaning numbers
@@ -32,10 +39,14 @@ From the project root:
 ```bash
 python -m scripts.clean
 python -m scripts.sample
+python -m scripts.predict --system ingredient-parser
+python -m scripts.train_transformer
+python -m scripts.predict --system transformer
 ```
 
-Both scripts are no-ops when their outputs already exist with the same hash, and
-fail instead of overwriting a frozen file. Then run the notebooks to regenerate
+The scripts are no-ops when their outputs already exist with the same hash, and
+fail instead of overwriting a frozen file. `train_transformer` refuses to overwrite an existing model directory;
+it takes every `TrainingArguments` option on the command line (e.g. `--per_device_train_batch_size 8`). Then run the notebooks to regenerate
 `reports/`.
 
 ## Testing
@@ -44,3 +55,6 @@ All the tests in this project are available in the `tests/` folder and can be ra
 ```python
 pytest tests/
 ```
+
+## AI assistance
+Parts of the code in this repository were generated with Claude Code (Claude Opus 5.5).
