@@ -24,7 +24,7 @@ from src.predictions import PredictedSpan
 
 MODEL = "qwen3:8b"
 # The digest of the model's weights in Ollama (`ollama list`), checked before every run.
-MODEL_DIGEST = None
+MODEL_DIGEST = "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"  # Q4_K_M, 5.2 GB
 OLLAMA_URL = "http://localhost:11434"
 SEED = 1
 # Prompt plus answer for a recipe; the one-shot prompt is about 1,000 tokens, the longest answers about 2,000.

@@ -9,6 +9,7 @@
   "interim/tasteset_copies_v2.json": "92d645afc2612c39ddf95402ceeb1660fc7bb890394c953ede78a607fc564c9e",
   "predictions/extraction_distilbert_seed1_v3.json": "bef1ba6f02926c0a4bc35f5be61be6491c857f82337680b36c12756d092a89a1",
   "predictions/extraction_ingredient_parser_seed1_v3.json": "ee9d64cd03fa63e61a300b25207214125ee598a2bb5993452137e9ec56ca24b7",
+  "predictions/extraction_qwen3_1shot_seed1_v3.json": "6adbae02aade05ae7e0312734410a91db727e215f3031d3222b957f9b9f309cc",
   "predictions/extraction_transformer_seed1_v3.json": "603320450ad3e32bf5c442a74fb1f0fdada598ea5851a4942187ba2ded824f37",
   "raw/recipenlg_v1.csv": "fc9828f72b869668dd33189ed3afcac16be167fb030b748c15ea5ea48c1ac2c5",
   "raw/tasteset/TASTEset.csv": "59c797745c8e7e9cb8044122ee5e31198cd47fb31498dfb1d298ce2270a55992",

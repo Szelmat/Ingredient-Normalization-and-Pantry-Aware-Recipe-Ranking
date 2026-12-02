@@ -298,25 +298,16 @@ METRIC_COLORS = {"precision": "#9ec5f4", "recall": "#3987e5", "f1": "#184f95"}
 HU_METRIC_LABELS = {"precision": "Pontosság", "recall": "Felidézés", "f1": "F1"}
 
 
-def extraction_scores(strict: pl.DataFrame) -> Figure:
-    """Strict precision, recall and F1 of one system, per label and overall. strict has the columns label,
-    precision, recall and f1, one row per label in plotting order; labels starting with "overall" are drawn
-    after a gap, as the summary rows."""
-    labels = strict["label"].to_list()
+def _label_positions(labels: list[str]) -> tuple[np.ndarray, int]:
+    """Group positions on the x axis, with a gap before the labels starting with "overall", and the number of
+    per-label groups before the gap."""
     n_detail = sum(1 for label in labels if not label.startswith("overall"))
-    # A gap of one group between the per-label and the overall scores.
-    x = np.array([i if i < n_detail else i + 0.6 for i in range(len(labels))])
-    width = 0.26
+    return np.array([i if i < n_detail else i + 0.6 for i in range(len(labels))]), n_detail
 
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH_IN, 2.8))
-    for offset, (metric, color) in zip((-width, 0, width), METRIC_COLORS.items()):
-        values = strict[metric].to_numpy()
-        ax.bar(x + offset, values, width=width - 0.03, color=color, label=HU_METRIC_LABELS[metric])
-        if metric == "f1":
-            for xi, value in zip(x + offset, values):
-                ax.text(xi, value + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
-                        color=TEXT_COLOR)
 
+def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str, ncol: int) -> None:
+    """The shared look of the extraction score figures: label ticks, a divider before the overall scores, a 0-1
+    score axis and the legend above the plot."""
     tick_labels = [
         {"overall": "összesen", "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY"}.get(label, label)
         for label in labels
@@ -327,11 +318,67 @@ def extraction_scores(strict: pl.DataFrame) -> Figure:
     ax.set_ylim(0, 1.08)
     ax.set_yticks(np.linspace(0, 1, 6))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: hu_number(y)))
-    ax.set_ylabel("Pontszám (szigorú)")
+    ax.set_ylabel(ylabel)
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", color="#e5e5e3", linewidth=0.5)
     ax.set_axisbelow(True)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=3, frameon=False, fontsize=8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=ncol, frameon=False, fontsize=8)
+
+
+def extraction_scores(strict: pl.DataFrame) -> Figure:
+    """Strict precision, recall and F1 of one system, per label and overall. strict has the columns label,
+    precision, recall and f1, one row per label in plotting order; labels starting with "overall" are drawn
+    after a gap, as the summary rows."""
+    labels = strict["label"].to_list()
+    x, n_detail = _label_positions(labels)
+    width = 0.26
+
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH_IN, 2.8))
+    for offset, (metric, color) in zip((-width, 0, width), METRIC_COLORS.items()):
+        values = strict[metric].to_numpy()
+        ax.bar(x + offset, values, width=width - 0.03, color=color, label=HU_METRIC_LABELS[metric])
+        if metric == "f1":
+            for xi, value in zip(x + offset, values):
+                ax.text(xi, value + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
+                        color=TEXT_COLOR)
+    _score_axes(ax, labels, x, n_detail, "Pontszám (szigorú)", ncol=3)
+    return fig
+
+
+# The baseline light, the fine-tuned model dark, the LLM between them; each system keeps its color in every figure.
+SYSTEM_COLORS = {"ingredient-parser": "#9ec5f4", "qwen3-1shot": "#3987e5", "transformer": "#184f95"}
+HU_SYSTEM_LABELS = {
+    "ingredient-parser": "ingredient-parser (alapmodell)",
+    "qwen3-1shot": "Qwen3-8B (egy példa)",
+    "transformer": "finomhangolt MiniLM",
+}
+
+
+def system_comparison(f1: pl.DataFrame, systems: list[str]) -> Figure:
+    """Strict F1 of the systems side by side, in the given order, per label and overall, with its bootstrap
+    confidence interval as a whisker. f1 has the columns label, system, f1, f1 low and f1 high, the labels in
+    plotting order; labels starting with "overall" are drawn after a gap."""
+    labels = f1["label"].unique(maintain_order=True).to_list()
+    x, n_detail = _label_positions(labels)
+    width = 0.76 / len(systems)
+    offsets = (np.arange(len(systems)) - (len(systems) - 1) / 2) * width
+    # Value labels are smaller when three bars share a group, so they do not run into each other.
+    label_size = 6 if len(systems) <= 2 else 5
+
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH_IN, 2.8))
+    for offset, system in zip(offsets, systems):
+        color = SYSTEM_COLORS[system]
+        rows = pl.DataFrame({"label": labels}).join(f1.filter(pl.col("system") == system), on="label", how="left")
+        values = rows["f1"].to_numpy()
+        ax.bar(x + offset, values, width=width - 0.03, color=color, label=HU_SYSTEM_LABELS[system])
+        ax.errorbar(
+            x + offset, values, yerr=[values - rows["f1 low"].to_numpy(), rows["f1 high"].to_numpy() - values],
+            fmt="none", ecolor=TEXT_COLOR, elinewidth=0.6, capsize=1.5, capthick=0.6,
+        )
+        for xi, value, high in zip(x + offset, values, rows["f1 high"].to_numpy()):
+            ax.text(xi, high + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=label_size,
+                    color=TEXT_COLOR)
+    _score_axes(ax, labels, x, n_detail, "F1 (szigorú)", ncol=len(systems))
     return fig
 
 
