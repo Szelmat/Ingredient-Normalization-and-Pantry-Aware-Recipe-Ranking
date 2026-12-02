@@ -1,0 +1,19 @@
+{
+  "title": "Ingredient Normalization and Pantry-Aware, Waste-Reducing Recipe Ranking for Heterogeneous Recipe Sources",
+  "upload_type": "software",
+  "description": "Code and data for a master's thesis on ranking recipes by the ingredients and quantities in a user's pantry.",
+  "creators": [
+    {
+      "name": "Széles, Máté",
+      "affiliation": "Óbuda University"
+    }
+  ],
+  "license": "agpl-3.0-only",
+  "keywords": [
+    "recipe ranking",
+    "ingredient extraction",
+    "named entity recognition",
+    "RecipeNLG",
+    "TASTEset"
+  ]
+}
