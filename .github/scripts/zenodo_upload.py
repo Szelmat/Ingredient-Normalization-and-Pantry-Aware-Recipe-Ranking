@@ -28,6 +28,10 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
 
+def flag(name: str) -> bool:
+    return env(name).lower() in {"true", "1", "yes"}
+
+
 def check(response: requests.Response) -> dict:
     if not response.ok:
         sys.exit(f"Zenodo API error {response.status_code} on {response.request.method} "
@@ -58,11 +62,12 @@ def build_metadata() -> dict:
 
 
 def main() -> None:
-    base = "https://sandbox.zenodo.org/api" if env("ZENODO_SANDBOX") == "true" else "https://zenodo.org/api"
-    session = requests.Session()
-    session.headers["Authorization"] = f"Bearer {env('ZENODO_TOKEN')}"
+    base = "https://sandbox.zenodo.org/api" if flag("ZENODO_SANDBOX") else "https://zenodo.org/api"
+    print(f"Using {base} (ZENODO_SANDBOX={env('ZENODO_SANDBOX')!r})")
     if not env("ZENODO_TOKEN"):
         sys.exit("ZENODO_TOKEN is not set")
+    session = requests.Session()
+    session.headers["Authorization"] = f"Bearer {env('ZENODO_TOKEN')}"
 
     metadata = build_metadata()
     archive = Path(env("ARCHIVE"))
@@ -86,7 +91,7 @@ def main() -> None:
     check(session.put(draft["links"]["self"], json={"metadata": metadata}))
     print(f"Set metadata: access_right={metadata['access_right']}, version={metadata['version']}")
 
-    if env("ZENODO_PUBLISH") == "true":
+    if flag("ZENODO_PUBLISH"):
         published = check(session.post(draft["links"]["publish"]))
         print(f"Published: {published['links']['html']}  DOI: {published.get('doi')}")
         print(f"Set the ZENODO_DEPOSITION_ID variable to {published['id']} (if not set) "
