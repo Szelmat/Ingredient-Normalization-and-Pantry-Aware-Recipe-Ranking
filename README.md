@@ -91,5 +91,25 @@ All the tests in this project are in the `tests/` folder and can be run with [py
 pytest tests/
 ```
 
+## License
+
+Copyright (C) 2026 Széles Máté
+
+The code (`src/`, `scripts/`, `tests/`, `notebooks/`, `tools/`) is licensed under the
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+
+The data in `data/` is not covered by the AGPL:
+
+- **RecipeNLG text.** The recipes in `data/samples/`, and the recipe text repeated in
+  `data/annotations/extraction_gold_seed1_v3.json` and `data/predictions/`, are excerpts of
+  [RecipeNLG](https://recipenlg.cs.put.poznan.pl/) (Bień et al., 2020). They are included only to make the
+  evaluation reproducible and stay under RecipeNLG's terms: non-commercial research and educational use only.
+- **TASTEset text.** The ingredient lines quoted in `data/annotations/tasteset_corrections.json` come from
+  [TASTEset 2.0](https://github.com/taisti/TASTEset-2.0), Copyright (c) the TASTEset authors, MIT license.
+- **This project's own data.** The labeling protocol (`data/annotations/annotation_protocol.md`), the hand labels,
+  the TASTEset corrections and the predicted labels are licensed under
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), as far as they are not RecipeNLG or TASTEset
+  text.
+
 ## AI assistance
 Parts of the code in this repository were generated with Claude Code (Claude Opus 5.5).
