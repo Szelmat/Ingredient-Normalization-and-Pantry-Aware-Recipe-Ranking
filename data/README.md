@@ -42,7 +42,7 @@ from, and how it was produced.
 | `title`       | string                | Recipe title. |
 | `ingredients` | string (JSON list)    | Stringified list of raw ingredient lines, e.g. `["1 c. sugar", ...]`. |
 | `directions`  | string (JSON list)    | Stringified list of instruction steps. |
-| `link`        | string                | Source URL for the recipe; used as a dedup/join key. Uniqueness not yet verified — see Known limitations. |
+| `link`        | string                | Source URL for the recipe; used as a dedup/join key. |
 | `source`      | string                | Provenance tag within the original dataset (e.g. `Gathered`, `Recipes1M`). |
 | `NER`         | string (JSON list)    | Pre-extracted named ingredient entities from the original dataset. |
 | `site`        | string                | Host domain of `link`. |
@@ -222,7 +222,8 @@ abbreviations from the corpus notation patterns; the original lines are kept). E
 fold and on its abbreviated copy, and the combination and epoch count with the best mean of the two all-label F1
 scores is chosen. The cross-validation chose MiniLM with the abbreviated copies and 6 epochs (8,777 training
 lines). `training_log.json` in the model directory names the chosen base model and lists the folds and
-the per-fold, per-epoch scores; the model directory is not in the repository. The model labels each line's words with BIO tags, a word taking its first
+the per-fold, per-epoch scores. The model directory is not in the repository; a copy of the log, with
+the output path made relative, is `reports/transformer_training_log.json`. The model labels each line's words with BIO tags, a word taking its first
 subword's label (the pipeline's `aggregation_strategy="first"`), so spans always cover whole words. At inference
 a word also ends where digits meet letters, so a unit written without a space (`1/2oz`, `200g`) gets its own span;
 a name starting with digits (`7up`) is split too. Each span has a `score`, the mean probability of its words' labels.
@@ -287,8 +288,9 @@ How to read it:
   head shared by two alternatives (`chocolate` → `chips` in `chocolate or butterscotch chips`), a variety
   separated from its food by another word (`Hatch` → `chiles` in `Hatch green chiles`), or a reversed
   order (`flour` → `all-purpose` in `flour, all-purpose`). A shared head is labeled both with its full
-  alternative (`butterscotch chips`) and on its own (`chips`), so spans can overlap. Scoring must merge
-  related spans into one entity before comparing, or the separate head counts as an extra ingredient.
+  alternative (`butterscotch chips`) and on its own (`chips`), so spans can overlap. The evaluation
+  (`extraction_eval.load_gold`) ignores the relations and scores every span on its own. Only 2 gold `FOOD`
+  spans overlap another (recipes 61466 and 1884332), so at most 2 of the 914 gold `FOOD` spans cannot be matched.
 - Spans can start or end inside a word (task 51: `can` + `quartered` in `canquartered`, see below), so
   scoring compares character offsets, not whitespace-separated tokens.
 - `drafts` is emptied in every task: the export's leftover unsubmitted drafts were removed. Only `annotations` is used.

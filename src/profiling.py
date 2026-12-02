@@ -45,8 +45,9 @@ NOTATION_DEFINITIONS = {
     "parenthesized package size": "szám, majd zárójelben szám és súly- vagy űrtartalom-egység („1 (16 oz.) can”)",
     "no unit": "a sor egyetlen ismert mértékegységet sem tartalmaz önálló szóként, egyes vagy többes számban: "
     "cup, tablespoon (tbsp, tbl), teaspoon (tsp), ounce (oz), pound (lb), pint (pt), quart (qt), gallon (gal), "
-    "gram, kilogram (kg), milligram (mg), liter vagy litre, milliliter (ml), deciliter (dl), centiliter (cl); a tároló- és darabszavak (pl. can, package, clove, stick) nem számítanak mértékegységnek"
-    "pinch, dash; a „c”, „t”, „g” és „l” betűt csak szám vagy záró zárójel után",
+    "gram, kilogram (kg), milligram (mg), liter vagy litre, milliliter (ml), deciliter (dl), centiliter (cl), "
+    "pinch, dash; a „c”, „t”, „g” és „l” betűt csak szám vagy záró zárójel után; "
+    "a tároló- és darabszavak (pl. can, package, clove, stick) nem számítanak mértékegységnek",
     "no number": "a sorban nincs arab számjegy és Unicode-tört sem",
 }
 
