@@ -1,5 +1,5 @@
 {
-  "annotations/extraction_gold_seed1_v3.json": "3d20c7232ea4998443b5776390ea75986ec68d7678f851dab327a2ab4a88b572",
+  "annotations/extraction_gold_seed1_v3.json": "9ad22c49bbf91270f765031557e8dbb5a1e3f49ab6d8766d01c9da2a90fe0163",
   "corpus/recipes_final_product_seed1_v1.parquet": "cecff373e168ac3f2f456a79060693f44eeca748f592b92ebdea0887c15ab409",
   "corpus/recipes_final_product_seed1_v2.parquet": "f6331d452687117d93522c7eee961c86651d80a554f0ea00be99baf6eb84e606",
   "corpus/recipes_final_product_seed1_v3.parquet": "d8c5156ea477932eb0eb046a0a5e0ed237ff6ab1ad4a79cf8fda871ca5c34eb0",
@@ -7,7 +7,6 @@
   "interim/recipes_clean_v2.parquet": "1ddc58fafcc84396700cbbe8fb7606e490da3b5ba930e1efe8aa8ddbc10e5d15",
   "interim/tasteset_candidates_v2.json": "09028cb5ead1c8492f44b6886f3712b595a40aa1db113a56f1ea6f83bf943b82",
   "interim/tasteset_copies_v2.json": "92d645afc2612c39ddf95402ceeb1660fc7bb890394c953ede78a607fc564c9e",
-  "predictions/extraction_distilbert_seed1_v3.json": "bef1ba6f02926c0a4bc35f5be61be6491c857f82337680b36c12756d092a89a1",
   "predictions/extraction_ingredient_parser_seed1_v3.json": "ee9d64cd03fa63e61a300b25207214125ee598a2bb5993452137e9ec56ca24b7",
   "predictions/extraction_qwen3_1shot_seed1_v3.json": "6adbae02aade05ae7e0312734410a91db727e215f3031d3222b957f9b9f309cc",
   "predictions/extraction_transformer_seed1_v3.json": "603320450ad3e32bf5c442a74fb1f0fdada598ea5851a4942187ba2ded824f37",

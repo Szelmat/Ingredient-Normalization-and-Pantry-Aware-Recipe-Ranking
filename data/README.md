@@ -16,6 +16,7 @@ from, and how it was produced.
 | `corpus/`      | Processed/derived corpus used by the system (post-sampling remainder).|
 | `samples/`     | Disjoint hand-labeling / validation samples, plus reserved-index logs.|
 | `annotations/` | Annotation guidelines and hand-labeled reference data.   |
+| `predictions/` | Entity labels predicted for the extraction sample, one file per extraction system. |
 | `reference/`   | Local, git-ignored reference data used for normalization (e.g. measurement units, ingredient ontology). Not committed to the repo. |
 
 ## Provenance: raw data
@@ -182,6 +183,7 @@ same seed. Never overwrite a frozen version; bump it instead.
 | `corpus/recipes_final_product_seed1_v3.parquet` | 2,230,206 | remainder of `interim/` after removing the two samples above |
 | `predictions/extraction_ingredient_parser_seed1_v3.json` | 100 | `scripts/predict.py --system ingredient-parser`, ingredient-parser 2.10.0 on `samples/extraction_sample_seed1_v3.json` |
 | `predictions/extraction_transformer_seed1_v3.json` | 100 | `scripts/predict.py --system transformer`, `models/transformer_tasteset_seed1` on `samples/extraction_sample_seed1_v3.json` |
+| `predictions/extraction_qwen3_1shot_seed1_v3.json` | 100 | `scripts/predict.py --system qwen3-1shot`, Qwen3-8B via Ollama with one TASTEset example, on `samples/extraction_sample_seed1_v3.json` |
 
 ### `predictions/`
 
@@ -218,11 +220,21 @@ recipe). The base models are `distilbert/distilbert-base-uncased` (Hub revision 
 TASTEset plus an abbreviated copy of every line with a unit written in full (`2 cups` -> `2 c.`, with
 abbreviations from the corpus notation patterns; the original lines are kept). Every model is scored on the dev
 fold and on its abbreviated copy, and the combination and epoch count with the best mean of the two all-label F1
-scores is chosen. `training_log.json` in the model directory names the chosen base model and lists the folds and
-the per-fold, per-epoch scores. The model labels each line's words with BIO tags, a word taking its first
+scores is chosen. The cross-validation chose MiniLM with the abbreviated copies and 6 epochs (8,777 training
+lines). `training_log.json` in the model directory names the chosen base model and lists the folds and
+the per-fold, per-epoch scores; the model directory is not in the repository. The model labels each line's words with BIO tags, a word taking its first
 subword's label (the pipeline's `aggregation_strategy="first"`), so spans always cover whole words. At inference
 a word also ends where digits meet letters, so a unit written without a space (`1/2oz`, `200g`) gets its own span;
 a name starting with digits (`7up`) is split too. Each span has a `score`, the mean probability of its words' labels.
+
+`extraction_qwen3_1shot_seed1_v3.json` is produced by Qwen3-8B (`qwen3:8b` in Ollama, Q4_K_M, pinned by its
+digest in `src/llm_extractor.py`) without training. The prompt lists the 15 TASTEset labels with a short
+definition each, and one worked example, corrected TASTEset recipe 159, as an earlier chat turn. Ollama's
+structured output constrains the answer to a JSON list of entities (text and label); decoding is greedy
+(temperature 0, seed 1) without Qwen3's thinking mode. Each entity's text is then found in the recipe as whole
+words, searching from where the previous entity was found (`llm_extractor.align`). Besides `spans`, each row has
+`unaligned`, the entities whose text was not found (6 of 3,533, in 4 recipes; they count as missed), and
+`answer`, the model's raw answer.
 
 The TASTEset format step was added on 2026-10-29 without a version bump:
 `interim/recipes_clean_v2.parquet`, `interim/tasteset_copies_v2.json` and the `v3`
@@ -259,7 +271,7 @@ of them contained an `&frac` remnant, so the sample contents are identical;
 | Lines | 877 ingredient lines, 867 with labels; the 10 unlabeled lines are out of scope (non-food items, see the protocol) |
 | Spans | 3,275 |
 | Relations | 6, in tasks 61, 74, 82, 83, 86 and 89 |
-| SHA-256 | `3d20c7232ea4998443b5776390ea75986ec68d7678f851dab327a2ab4a88b572` (pinned in `MANIFEST.json`) |
+| SHA-256 | `9ad22c49bbf91270f765031557e8dbb5a1e3f49ab6d8766d01c9da2a90fe0163` (pinned in `MANIFEST.json`) |
 
 The label set is TASTEset's 15 entity types, with the same character-offset spans. Counts: `FOOD` (914),
 `QUANTITY` (903), `UNIT` (796), `PROCESS` (319), `PHYSICAL_QUALITY` (143), `COLOR` (86), `TRADE_NAME` (31),
@@ -279,7 +291,7 @@ How to read it:
   related spans into one entity before comparing, or the separate head counts as an extra ingredient.
 - Spans can start or end inside a word (task 51: `can` + `quartered` in `canquartered`, see below), so
   scoring compares character offsets, not whitespace-separated tokens.
-- `drafts` holds three leftover unsubmitted drafts. They are not labels: only `annotations` is used.
+- `drafts` is emptied in every task: the export's leftover unsubmitted drafts were removed. Only `annotations` is used.
 
 **Known source artifact:** in about 1,970 raw RecipeNLG recipes, a container word is fused with the next
 word after a bracketed size (`1 (15 ounce) canquartered artichoke hearts`; also `canchopped`, `cansliced`,
