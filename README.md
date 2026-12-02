@@ -1,5 +1,7 @@
 # Ingredient Normalization and Pantry-Aware Recipe Ranking
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24763474.svg)](https://doi.org/10.5281/zenodo.24763474)
+
 Code and data for a master's thesis on ranking recipes by the ingredients and quantities in a user's pantry.
 This release covers the first half of the work: cleaning the RecipeNLG corpus, drawing the evaluation samples,
 hand-labeling the extraction sample, and extracting ingredients, quantities and units from ingredient lines. It
