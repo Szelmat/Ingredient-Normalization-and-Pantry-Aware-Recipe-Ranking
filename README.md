@@ -114,4 +114,7 @@ The data in `data/` is not covered by the AGPL:
   text.
 
 ## AI assistance
-Parts of the code in this repository were generated with Claude Code (Claude Opus 5.5).
+The research and its decisions are the author's: the choice of the corpus and the training data, the cleaning rules
+and their manual spot checks, the samples, the annotation protocol and the hand labels of the extraction sample, the
+extraction systems compared and how they are evaluated. Claude Code (Claude Opus 5.5) was used as an assistant in
+writing the code, the notebooks and the documentation.

@@ -1,8 +1,7 @@
 # Annotation protocol
 The rules below were decided by the author while hand-labeling the 100 recipes of the extraction sample
 (2026-10-28 to 2026-11-14), wherever TASTEset's conventions were unclear, inconsistent or missing. Each rule was
-checked against the closest TASTEset precedents, which are cited with it. The text was written up with the help of
-Claude Code (Claude Opus 5.5).
+checked against the closest TASTEset precedents, which are cited with it.
 
 ## Dimensions (sizes of pans, crusts, cuts)
 
