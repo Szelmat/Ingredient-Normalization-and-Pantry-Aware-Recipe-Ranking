@@ -43,14 +43,17 @@ def shift[S: Span](span: S, offset: int) -> S:
 
 
 SAMPLE_PATH = io.SAMPLES_DIR / "extraction_sample_seed1_v3.json"
+# The systems compared in the evaluation.
 SYSTEMS = ["ingredient-parser", "transformer", "qwen3-1shot"]
+# Branch experiments: variants of a system, scored only against it, not among the compared systems.
+EXPERIMENTS = ["qwen3-1shot-mixed"]
 SPAN_FIELDS = {"start": pl.Int64, "end": pl.Int64, "label": pl.String, "text": pl.String}
 
 
 def path(system: str) -> Path:
     """The prediction file of a system, versioned like the sample it labels."""
-    if system not in SYSTEMS:
-        raise ValueError(f"Unknown system {system!r}, expected one of {SYSTEMS}")
+    if system not in SYSTEMS + EXPERIMENTS:
+        raise ValueError(f"Unknown system {system!r}, expected one of {SYSTEMS + EXPERIMENTS}")
     return io.PREDICTIONS_DIR / f"extraction_{system.replace('-', '_')}_seed1_v3.json"
 
 

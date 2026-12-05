@@ -1,7 +1,7 @@
 """In-context ingredient extraction with a local instruction-tuned LLM (Qwen3-8B, run by Ollama), with its output in
 the common span format: character offsets into the recipe's `ingredients` string, with TASTEset labels.
 
-The model is not trained. It gets the 15 TASTEset labels with a short definition each, and N_SHOT worked examples:
+The model is not trained. It gets the 15 TASTEset labels with a short definition each, and an example set of worked examples (EXAMPLE_SETS):
 TASTEset recipes with their gold entities, as earlier turns of the chat (user: the recipe, assistant: its entities).
 With one example this is one-shot learning, with several few-shot (Brown et al., 2020, "Language Models are
 Few-Shot Learners"). The model sees the same source of labeling knowledge as the fine-tuned encoders, TASTEset, and
@@ -80,10 +80,14 @@ ANSWER_SCHEMA = {
     "required": ["entities"],
 }
 
-# The TASTEset recipes (row numbers in the corrected TASTEset) shown as worked examples, in this order. Recipe 159
-# covers 9 of the 15 labels, more than any other recipe without multi-span entities except recipe 48, whose
-# labels are atypical (`vegetable` in `vegetable oil` as DIET, `no nuts` as EXAMPLE).
-EXAMPLE_RECIPES = [159]
+# The example sets: per name, the TASTEset recipes (row numbers in the corrected TASTEset) shown as worked
+# examples, in this order. The system that uses a set is called f"qwen3-{name}".
+# - 1shot: recipe 159 covers 9 of the 15 labels, more than any other recipe without multi-span entities except
+#   recipe 48, whose labels are atypical (`vegetable` in `vegetable oil` as DIET, `no nuts` as EXAMPLE). It has no
+#   mixed number and no range, and with it the model split most of them (`1 1/4` into `1` and `1/4`).
+# - 1shot-mixed: recipe 764 has a mixed number at the start of a line (`1 1⁄2`) and a range (`1 -2`), each one
+#   QUANTITY, and covers 8 labels, the most among the recipes without multi-span entities that have both.
+EXAMPLE_SETS = {"1shot": [159], "1shot-mixed": [764]}
 
 
 class Entity(TypedDict):
@@ -120,15 +124,15 @@ def build_messages(ingredients: str, examples: list[tuple[str, list[Entity]]]) -
     return messages
 
 
-def load_examples(n_shot: int) -> list[tuple[str, list[Entity]]]:
-    """The first n_shot recipes of EXAMPLE_RECIPES from the corrected TASTEset, with their answers."""
+def load_examples(example_set: str) -> list[tuple[str, list[Entity]]]:
+    """The recipes of an example set of EXAMPLE_SETS from the corrected TASTEset, with their answers."""
     from src.tasteset import load_corrected
 
-    if not 1 <= n_shot <= len(EXAMPLE_RECIPES):
-        raise ValueError(f"n_shot must be between 1 and {len(EXAMPLE_RECIPES)}, got {n_shot}")
+    if example_set not in EXAMPLE_SETS:
+        raise ValueError(f"Unknown example set {example_set!r}, expected one of {list(EXAMPLE_SETS)}")
     tasteset = load_corrected()
     examples = []
-    for row in EXAMPLE_RECIPES[:n_shot]:
+    for row in EXAMPLE_SETS[example_set]:
         text, encoded = tasteset.row(row)
         examples.append((text, example_answer(text, json.loads(encoded))))
     return examples
