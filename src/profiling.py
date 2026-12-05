@@ -78,15 +78,7 @@ def write_definition_latex_table(
             "definíció": list(NOTATION_DEFINITIONS.values()),
         }
     )
-    io.write_tex_table(
-        df,
-        path,
-        align=r"l>{\raggedright\arraybackslash}p{0.7\textwidth}",
-        caption="A hőtérkép oszlopainak definíciója",
-        label="tab:notation_definitions",
-        note="A kis- és nagybetűket nem különböztetjük meg. Az oszlopok nem zárják ki egymást: egy sor több "
-        "oszlopba is beleszámíthat, és minden vegyes szám a törtvonalas törtek közé is beszámít.",
-    )
+    io.write_tex_table(df, path, align="@{}lL@{}", full_width=True)
 
 
 # Minimum two-way line coverage for two recipes to count as the same recipe. Chosen by inspecting pairs:
