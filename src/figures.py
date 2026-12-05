@@ -30,6 +30,18 @@ STYLE = {
     "axes.labelsize": 9,
     "xtick.labelsize": 8,
     "ytick.labelsize": 8,
+    "axes.titlesize": 9,
+    "axes.titlelocation": "left",
+    # Open axes with light horizontal grid lines behind the data; the heatmap turns these off.
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "axes.grid.axis": "y",
+    "axes.axisbelow": True,
+    "grid.color": "#e5e5e3",
+    "grid.linewidth": 0.5,
+    "legend.frameon": False,
+    "legend.fontsize": 8,
     "figure.dpi": 100,
     "figure.constrained_layout.use": True,
     "pdf.fonttype": 42,
@@ -186,6 +198,7 @@ def notation_heatmap(table: pl.DataFrame) -> Figure:
     )
     ax.tick_params(length=0)
     ax.spines[:].set_visible(False)
+    ax.grid(False)
 
     # Separate the two corpus-level rows from the sites, and label the column groups.
     ax.axhline(2, color=TEXT_COLOR, linewidth=1)
@@ -250,14 +263,11 @@ def _score_histogram(
         fontsize=7,
     )
     if title != "":
-        ax.set_title(title, fontsize=9, loc="left")
+        ax.set_title(title)
     ax.set_xlabel("A legjobb egyezés pontszáma")
     ax.set_ylabel(ylabel)
     ax.set_xlim(low, 1)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: hu_number(x)))
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", color="#e5e5e3", linewidth=0.5)
-    ax.set_axisbelow(True)
 
 
 def tasteset_overlap(
@@ -319,10 +329,7 @@ def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str
     ax.set_yticks(np.linspace(0, 1, 6))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: hu_number(y)))
     ax.set_ylabel(ylabel)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", color="#e5e5e3", linewidth=0.5)
-    ax.set_axisbelow(True)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=ncol, frameon=False, fontsize=8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=ncol)
 
 
 def extraction_scores(strict: pl.DataFrame) -> Figure:
