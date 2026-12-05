@@ -1,11 +1,14 @@
 {
   "title": "Ingredient Normalization and Pantry-Aware, Waste-Reducing Recipe Ranking for Heterogeneous Recipe Sources",
   "upload_type": "software",
-  "description": "Code and data for a master's thesis on ranking recipes by the ingredients and quantities in a user's pantry.",
+  "description": "<p>Code and data for a master's thesis on ranking recipes by the ingredients and quantities in a user's pantry. This release covers the first half of the work: cleaning the RecipeNLG corpus, drawing the evaluation samples, hand-labeling the extraction sample, and extracting ingredients, quantities and units from ingredient lines. It compares three extraction systems against the hand labels: ingredient-parser as a baseline, a MiniLM fine-tuned on TASTEset, and Qwen3-8B with one in-context example.</p>",
+  "notes": "The code is licensed under AGPL-3.0-only. The data in data/ is not covered by the AGPL: the RecipeNLG excerpts remain under RecipeNLG's terms (non-commercial research and educational use only), the TASTEset lines under the MIT license of TASTEset 2.0, and the project's own labeling protocol, hand labels, TASTEset corrections and predicted labels are licensed under CC BY-NC 4.0. See the README for details.",
+  "language": "eng",
   "creators": [
     {
       "name": "Széles, Máté",
-      "affiliation": "Óbuda University"
+      "affiliation": "Óbuda University",
+      "orcid": "0009-0006-1677-6489"
     }
   ],
   "license": "agpl-3.0-only",
@@ -15,5 +18,19 @@
     "named entity recognition",
     "RecipeNLG",
     "TASTEset"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.18653/v1/2020.inlg-1.4",
+      "relation": "isDerivedFrom",
+      "resource_type": "publication-conferencepaper",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://github.com/taisti/TASTEset-2.0",
+      "relation": "isDerivedFrom",
+      "resource_type": "dataset",
+      "scheme": "url"
+    }
   ]
 }
