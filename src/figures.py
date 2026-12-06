@@ -327,7 +327,7 @@ def _score_axes(
             "overall": "összesen",
             "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY",
         }.get(label, label)
-        + f"\n(n = {hu_int(gold_counts[label])})"
+        + f"\n($n$ = {hu_int(gold_counts[label])})"  # italic n, as LaTeX sets $n$ in the text
         for label in labels
     ]
     # Multi-line labels centered line by line, so each stays under its own group.
