@@ -338,8 +338,9 @@ def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str
 
 
 def extraction_scores(strict: pl.DataFrame) -> Figure:
-    """Strict precision, recall and F1 of one system, per label and overall. strict has the columns label,
-    precision, recall and f1, one row per label in plotting order; labels starting with "overall" are drawn
+    """Strict precision, recall and F1 of one system, per label and overall, with the F1 bootstrap confidence
+    interval as a whisker (the bootstrap only gives intervals for F1). strict has the columns label, precision,
+    recall, f1, f1 low and f1 high, one row per label in plotting order; labels starting with "overall" are drawn
     after a gap, as the summary rows."""
     labels = strict["label"].to_list()
     x, n_detail = _label_positions(labels)
@@ -350,8 +351,13 @@ def extraction_scores(strict: pl.DataFrame) -> Figure:
         values = strict[metric].to_numpy()
         ax.bar(x + offset, values, width=width - 0.03, color=color, label=HU_METRIC_LABELS[metric])
         if metric == "f1":
-            for xi, value in zip(x + offset, values):
-                ax.text(xi, value + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
+            low, high = strict["f1 low"].to_numpy(), strict["f1 high"].to_numpy()
+            ax.errorbar(
+                x + offset, values, yerr=[values - low, high - values],
+                fmt="none", ecolor=TEXT_COLOR, elinewidth=0.6, capsize=1.5, capthick=0.6,
+            )
+            for xi, value, top in zip(x + offset, values, high):
+                ax.text(xi, top + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
                         color=TEXT_COLOR)
     _score_axes(ax, labels, x, n_detail, "Pontszám (szigorú)", ncol=3)
     return fig
