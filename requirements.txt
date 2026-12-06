@@ -18,7 +18,7 @@ debugpy==1.8.21
 defusedxml==0.7.1
 executing==2.2.1
 fastjsonschema==2.22.2
-filelock==4.2.11
+filelock==4.3.0
 flexcache==0.3
 flexparser==0.4
 fonttools==4.66.1
