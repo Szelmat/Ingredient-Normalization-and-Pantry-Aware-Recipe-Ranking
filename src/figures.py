@@ -318,8 +318,13 @@ def _label_positions(labels: list[str]) -> tuple[np.ndarray, int]:
 def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str, ncol: int) -> None:
     """The shared look of the extraction score figures: label ticks, a divider before the overall scores, a 0-1
     score axis and the legend above the plot."""
+    # PHYSICAL_QUALITY is wrapped, else it runs into its neighbour's label (FOOD) at this width.
     tick_labels = [
-        {"overall": "összesen", "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY"}.get(label, label)
+        {
+            "PHYSICAL_QUALITY": "PHYSICAL_\nQUALITY",
+            "overall": "összesen",
+            "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY",
+        }.get(label, label)
         for label in labels
     ]
     # Multi-line labels centered line by line, so each stays under its own group.
