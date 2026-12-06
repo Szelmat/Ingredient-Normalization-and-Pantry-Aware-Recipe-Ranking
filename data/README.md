@@ -256,26 +256,26 @@ of them contained an `&frac` remnant, so the sample contents are identical;
 | File | Contents |
 |------|----------|
 | [`annotations/annotation_protocol.md`](annotations/annotation_protocol.md) | Labeling rules for the extraction sample: where this project's labels follow TASTEset and where they deliberately differ, with the reason and the closest TASTEset precedent for each rule. |
-| [`annotations/extraction_gold_seed1_v3.json`](annotations/extraction_gold_seed1_v3.json) | Gold-standard entity labels for `samples/extraction_sample_seed1_v3.json`, used to evaluate ingredient extraction. |
+| [`annotations/extraction_gold_seed1_v4.json`](annotations/extraction_gold_seed1_v4.json) | Gold-standard entity labels for `samples/extraction_sample_seed1_v3.json`, used to evaluate ingredient extraction. |
 | [`annotations/tasteset_corrections.json`](annotations/tasteset_corrections.json) | Label corrections for TASTEset, see the TASTEset section above. |
 
-### `annotations/extraction_gold_seed1_v3.json`
+### `annotations/extraction_gold_seed1_v4.json`
 
 | Field | Value |
 |-------|-------|
 | Labels | `samples/extraction_sample_seed1_v3.json`: all 100 recipes, same `index` values and identical `ingredients` text |
 | Tool | Label Studio 1.23.0 (`tools/label-studio/docker-compose.yml`), project "Ingredient Labeling - Extraction" |
 | Format | Label Studio "JSON" export (not JSON-MIN or CONLL, which drop relations and overlapping spans) |
-| Labeling period | 2026-10-28 to 2026-11-14; on 2026-11-15 `packed` in tasks 69 and 74 was relabeled from `PROCESS` to `PHYSICAL_QUALITY` |
+| Labeling period | 2026-10-28 to 2026-11-14; on 2026-11-15 `packed` in tasks 69 and 74 was relabeled from `PROCESS` to `PHYSICAL_QUALITY`; on 2026-12-06 the two `(for garnish)` in recipe 1846642 were labeled `PURPOSE`, as everywhere else in the gold |
 | Annotations | one per recipe, no skipped recipes; no recipe was labeled twice, so no inter-annotator agreement is computed |
-| Lines | 877 ingredient lines, 867 with labels; the 10 unlabeled lines are out of scope (non-food items, see the protocol) |
-| Spans | 3,275 |
+| Lines | 877 ingredient lines, 867 with labels; the 10 unlabeled lines are 6 section headings and 4 non-food items, both out of scope (see the protocol) |
+| Spans | 3,277 |
 | Relations | 6, in tasks 61, 74, 82, 83, 86 and 89 |
-| SHA-256 | `9ad22c49bbf91270f765031557e8dbb5a1e3f49ab6d8766d01c9da2a90fe0163` (pinned in `MANIFEST.json`) |
+| SHA-256 | `70c5d29862e052687be14804b7e9874c63b602461a7cddd13697218212f449d7` (pinned in `MANIFEST.json`) |
 
 The label set is TASTEset's 15 entity types, with the same character-offset spans. Counts: `FOOD` (914),
 `QUANTITY` (903), `UNIT` (796), `PROCESS` (319), `PHYSICAL_QUALITY` (143), `COLOR` (86), `TRADE_NAME` (31),
-`DIET` (20), `TASTE` (17), `PURPOSE` (15), `EXAMPLE` (14), `PART` (11), `POSSIBLE_SUBSTITUTE` (4),
+`DIET` (20), `PURPOSE` (17), `TASTE` (17), `EXAMPLE` (14), `PART` (11), `POSSIBLE_SUBSTITUTE` (4),
 `EXCLUDED` (1), `EXCLUSIVE` (1).
 
 How to read it:

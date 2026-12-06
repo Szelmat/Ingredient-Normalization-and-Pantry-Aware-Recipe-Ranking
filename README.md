@@ -105,7 +105,7 @@ The code (`src/`, `scripts/`, `tests/`, `notebooks/`, `tools/`) is licensed unde
 The data in `data/` is not covered by the AGPL:
 
 - **RecipeNLG text.** The recipes in `data/samples/`, and the recipe text repeated in
-  `data/annotations/extraction_gold_seed1_v3.json` and `data/predictions/`, are excerpts of
+  `data/annotations/extraction_gold_seed1_v4.json` and `data/predictions/`, are excerpts of
   [RecipeNLG](https://recipenlg.cs.put.poznan.pl/) (Bień et al., 2020). They are included only to make the
   evaluation reproducible and stay under RecipeNLG's terms: non-commercial research and educational use only.
 - **TASTEset text.** The ingredient lines quoted in `data/annotations/tasteset_corrections.json` come from

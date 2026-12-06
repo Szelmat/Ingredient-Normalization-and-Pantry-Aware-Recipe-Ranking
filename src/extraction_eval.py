@@ -24,13 +24,16 @@ from nervaluate import Evaluator
 from src import io, predictions
 from src.predictions import Span, split_lines
 
-GOLD_PATH = io.DATA_DIR / "annotations" / "extraction_gold_seed1_v3.json"
+GOLD_PATH = io.DATA_DIR / "annotations" / "extraction_gold_seed1_v4.json"
 SCHEMES = ["strict", "exact", "partial", "ent_type"]
 
-# The labels ingredient-parser can produce: QTY, UNIT, PREP and the name tokens. PHYSICAL_QUALITY only comes from
-# SIZE and NAME_MOD, so it is scored in a separate set.
-CORE_LABELS = ["QUANTITY", "UNIT", "PROCESS", "FOOD"]
-LABEL_SETS = {"core": CORE_LABELS, "core + PHYSICAL_QUALITY": [*CORE_LABELS, "PHYSICAL_QUALITY"]}
+# The labels ingredient-parser can produce: QTY, UNIT, PREP, PURPOSE and the name tokens. PHYSICAL_QUALITY only
+# comes from SIZE and NAME_MOD, so it is scored in a separate set.
+CORE_LABELS = ["QUANTITY", "UNIT", "PROCESS", "PURPOSE", "FOOD"]
+LABEL_SETS = {
+    "core": CORE_LABELS,
+    "core + PHYSICAL_QUALITY": [*CORE_LABELS, "PHYSICAL_QUALITY"],
+}
 
 
 def load_gold(path: Path = GOLD_PATH) -> dict[int, list[Span]]:
@@ -53,7 +56,9 @@ def _overlaps(a: Span, b: Span) -> bool:
     return a["start"] < b["end"] and b["start"] < a["end"]
 
 
-def relax_food(gold: list[Span], pred: list[Span], labels: list[str]) -> tuple[list[Span], int]:
+def relax_food(
+    gold: list[Span], pred: list[Span], labels: list[str]
+) -> tuple[list[Span], int]:
     """Returns the predictions of one recipe with each FOOD span that meets the lenient rule (module docstring)
     snapped to the gold FOOD span it contains, and the number of spans that were snapped (changed offsets)."""
     gold_food = [g for g in gold if g["label"] == "FOOD"]
@@ -78,7 +83,9 @@ def relax_food(gold: list[Span], pred: list[Span], labels: list[str]) -> tuple[l
 
 def restrict(spans: dict, labels: list[str]) -> dict[object, list[Span]]:
     """The spans of each document that have one of the given labels, documents in sorted order."""
-    return {doc: [s for s in spans[doc] if s["label"] in labels] for doc in sorted(spans)}
+    return {
+        doc: [s for s in spans[doc] if s["label"] in labels] for doc in sorted(spans)
+    }
 
 
 def prepare_predictions(
@@ -87,7 +94,9 @@ def prepare_predictions(
     """The predictions restricted to the given labels, with the lenient FOOD rule applied, and the number of FOOD
     spans it snapped. With restrict(gold, labels), this is what every score here is computed on."""
     if set(gold) != set(pred):
-        raise ValueError(f"Gold and predictions cover different documents: {set(gold) ^ set(pred)}")
+        raise ValueError(
+            f"Gold and predictions cover different documents: {set(gold) ^ set(pred)}"
+        )
     gold, pred = restrict(gold, labels), restrict(pred, labels)
     if not lenient_food:
         return pred, 0
@@ -113,8 +122,15 @@ def evaluate(
     rows = []
     for scheme in SCHEMES:
         scored = [("overall", results["overall"][scheme])]
-        scored += [(label, results["entities"][label][scheme]) for label in labels if label in results["entities"]]
-        rows += [{"scheme": scheme, "label": label, **dataclasses.asdict(r)} for label, r in scored]
+        scored += [
+            (label, results["entities"][label][scheme])
+            for label in labels
+            if label in results["entities"]
+        ]
+        rows += [
+            {"scheme": scheme, "label": label, **dataclasses.asdict(r)}
+            for label, r in scored
+        ]
     return pl.DataFrame(rows), snapped
 
 
@@ -131,8 +147,16 @@ def evaluate_systems(lenient_food: bool = True) -> tuple[pl.DataFrame, pl.DataFr
         pred = predictions.read(system)
         for name, labels in LABEL_SETS.items():
             scores, n = evaluate(gold, pred, labels, lenient_food=lenient_food)
-            frames.append(scores.select(pl.lit(system).alias("system"), pl.lit(name).alias("label set"), pl.all()))
-            snapped.append({"system": system, "label set": name, "snapped FOOD spans": n})
+            frames.append(
+                scores.select(
+                    pl.lit(system).alias("system"),
+                    pl.lit(name).alias("label set"),
+                    pl.all(),
+                )
+            )
+            snapped.append(
+                {"system": system, "label set": name, "snapped FOOD spans": n}
+            )
     return pl.concat(frames), pl.DataFrame(snapped)
 
 
@@ -142,27 +166,34 @@ def exact_matches(gold: dict, pred: dict) -> set[tuple]:
     correct."""
 
     def keys(spans: dict) -> set[tuple]:
-        return {(doc, s["start"], s["end"], s["label"]) for doc in spans for s in spans[doc]}
+        return {
+            (doc, s["start"], s["end"], s["label"]) for doc in spans for s in spans[doc]
+        }
 
     return keys(gold) & keys(pred)
 
 
-def document_counts(gold: dict, pred: dict, labels: list[str], lenient_food: bool = True) -> pl.DataFrame:
+def document_counts(
+    gold: dict, pred: dict, labels: list[str], lenient_food: bool = True
+) -> pl.DataFrame:
     """Per document and label: exact matches, predicted spans and gold spans, the counts strict F1 is made of
     (F1 = 2 * correct / (predicted + gold)). For resampling documents in bootstrap_f1."""
     pred, _ = prepare_predictions(gold, pred, labels, lenient_food)
     gold = restrict(gold, labels)
     correct = Counter((doc, label) for doc, _, _, label in exact_matches(gold, pred))
-    return pl.DataFrame([
-        {
-            "doc": str(doc), "label": label,
-            "correct": correct[doc, label],
-            "predicted": sum(s["label"] == label for s in pred[doc]),
-            "gold": sum(s["label"] == label for s in gold[doc]),
-        }
-        for doc in gold
-        for label in labels
-    ])
+    return pl.DataFrame(
+        [
+            {
+                "doc": str(doc),
+                "label": label,
+                "correct": correct[doc, label],
+                "predicted": sum(s["label"] == label for s in pred[doc]),
+                "gold": sum(s["label"] == label for s in gold[doc]),
+            }
+            for doc in gold
+            for label in labels
+        ]
+    )
 
 
 COUNTS = ["correct", "predicted", "gold"]
@@ -170,14 +201,20 @@ COUNTS = ["correct", "predicted", "gold"]
 
 def _strict_f1(totals: np.ndarray) -> np.ndarray:
     """Strict F1 per label, then overall (micro-averaged), from COUNTS summed over documents: ... x labels x COUNTS."""
-    totals = np.concatenate([totals, totals.sum(-2, keepdims=True)], -2)  # the overall counts, as one more label
+    totals = np.concatenate(
+        [totals, totals.sum(-2, keepdims=True)], -2
+    )  # the overall counts, as one more label
     correct, predicted, gold = np.moveaxis(totals, -1, 0)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(predicted + gold > 0, 2 * correct / (predicted + gold), 0.0)
 
 
 def bootstrap_f1(
-    counts: dict[str, pl.DataFrame], reference: str, n: int = 2000, seed: int = 1, level: float = 0.95
+    counts: dict[str, pl.DataFrame],
+    reference: str,
+    n: int = 2000,
+    seed: int = 1,
+    level: float = 0.95,
 ) -> pl.DataFrame:
     """Paired bootstrap over documents: every system is scored on the same resampled documents. Returns per label
     (and "overall", micro-averaged) and system the strict F1, its confidence interval, and the difference to the
@@ -188,31 +225,51 @@ def bootstrap_f1(
     arrays = {}  # per system: documents x labels x COUNTS
     for system, df in counts.items():
         wide = df.pivot(on="label", index="doc", values=COUNTS)
-        assert wide["doc"].to_list() == docs, f"{system} covers different documents than {reference}"
-        arrays[system] = np.stack([wide.select(f"{c}_{label}" for label in labels).to_numpy() for c in COUNTS], -1)
+        assert wide["doc"].to_list() == docs, (
+            f"{system} covers different documents than {reference}"
+        )
+        arrays[system] = np.stack(
+            [
+                wide.select(f"{c}_{label}" for label in labels).to_numpy()
+                for c in COUNTS
+            ],
+            -1,
+        )
 
     samples = np.random.default_rng(seed).integers(0, len(docs), size=(n, len(docs)))
     point = {s: _strict_f1(a.sum(0)) for s, a in arrays.items()}  # labels + 1
-    boot = {s: _strict_f1(a[samples].sum(1)) for s, a in arrays.items()}  # n x (labels + 1)
+    boot = {
+        s: _strict_f1(a[samples].sum(1)) for s, a in arrays.items()
+    }  # n x (labels + 1)
     lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
     rows = []
     for system in counts:
         diff = boot[system] - boot[reference]
         for j, label in enumerate(labels + ["overall"]):
-            rows.append({
-                "label": label, "system": system, "f1": point[system][j],
-                "f1 low": np.percentile(boot[system][:, j], lo), "f1 high": np.percentile(boot[system][:, j], hi),
-                f"diff to {reference}": point[system][j] - point[reference][j],
-                "diff low": np.percentile(diff[:, j], lo), "diff high": np.percentile(diff[:, j], hi),
-            })
+            rows.append(
+                {
+                    "label": label,
+                    "system": system,
+                    "f1": point[system][j],
+                    "f1 low": np.percentile(boot[system][:, j], lo),
+                    "f1 high": np.percentile(boot[system][:, j], hi),
+                    f"diff to {reference}": point[system][j] - point[reference][j],
+                    "diff low": np.percentile(diff[:, j], lo),
+                    "diff high": np.percentile(diff[:, j], hi),
+                }
+            )
     return pl.DataFrame(rows)
 
 
-def by_line(spans: dict[int, list[Span]], texts: dict[int, str]) -> dict[tuple[int, int], list[Span]]:
+def by_line(
+    spans: dict[int, list[Span]], texts: dict[int, str]
+) -> dict[tuple[int, int], list[Span]]:
     """Splits per-recipe spans into per-line documents keyed by (index, n), the recipe's nth non-empty line, with
     offsets into the recipe text kept, so line-level subsets can be scored with the same functions."""
     return {
-        (index, n): [s for s in spans[index] if offset <= s["start"] < offset + len(line)]
+        (index, n): [
+            s for s in spans[index] if offset <= s["start"] < offset + len(line)
+        ]
         for index, text in texts.items()
         for n, (offset, line) in enumerate(split_lines(text))
     }

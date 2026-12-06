@@ -64,6 +64,29 @@ it `DIET` (by analogy with `dairy-free`), so these lines are worth checking sepa
 This only covers a bare category word. Words that do describe the ingredient keep their usual label, e.g. `dairy-free`
 and `non-dairy` are `DIET`, as in TASTEset.
 
+## Section headings
+
+Some ingredient lists are split into parts by a heading line that names a part of the dish rather than an ingredient
+(`Dressing`, `For topping`, `For Fruit Filling`, `MEATLOAF`, `FILLING`, `TOPPING`). Leave the whole heading line
+unlabeled, including a leading `For`.
+
+| Line | Labels |
+|---|---|
+| `For topping` | none |
+| `FILLING` | none |
+
+Reason: the heading is not an ingredient, it groups the lines below it. As `FOOD` it would be extracted as an extra
+ingredient; as `PURPOSE` it would be read as the use of an ingredient on the same line, but there is none. TASTEset is
+inconsistent here: `For each sandwich` (recipe 924) and `Ingredientes` (recipe 804) are unlabeled, while `White Sauce`
+(recipe 337) and `LEMON BUTTER SAUCE` (recipe 350) are `FOOD`. A model may therefore predict `FOOD` or `PURPOSE` for a
+heading; this is counted as a spurious span.
+
+This only covers a line with nothing but the heading. A purpose phrase on an ingredient line keeps its usual label:
+in `Mint sprigs, for garnish`, `for garnish` is `PURPOSE`.
+
+This rule was written down on 2026-12-06, after the evaluation, to document how the headings had already been labeled
+during annotation; no gold label was changed for it.
+
 ## Piece words (slices, leaves, fillets, ...)
 
 A word naming the pieces an ingredient comes in (`slices`, `leaves`, `fillets`, `cloves`, `halves`, `wedges`, `strips`,
