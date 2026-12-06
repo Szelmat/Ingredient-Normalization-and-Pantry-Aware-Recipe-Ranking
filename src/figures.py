@@ -315,9 +315,11 @@ def _label_positions(labels: list[str]) -> tuple[np.ndarray, int]:
     return np.array([i if i < n_detail else i + 0.6 for i in range(len(labels))]), n_detail
 
 
-def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str, ncol: int) -> None:
-    """The shared look of the extraction score figures: label ticks, a divider before the overall scores, a 0-1
-    score axis and the legend above the plot."""
+def _score_axes(
+    ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str, ncol: int, gold_counts: dict[str, int]
+) -> None:
+    """The shared look of the extraction score figures: label ticks with the number of gold spans under each, a
+    divider before the overall scores, a 0-1 score axis and the legend above the plot."""
     # PHYSICAL_QUALITY is wrapped, else it runs into its neighbour's label (FOOD) at this width.
     tick_labels = [
         {
@@ -325,6 +327,7 @@ def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str
             "overall": "összesen",
             "overall + PHYSICAL_QUALITY": "összesen\n+ PHYSICAL_\nQUALITY",
         }.get(label, label)
+        + f"\n(n = {hu_int(gold_counts[label])})"
         for label in labels
     ]
     # Multi-line labels centered line by line, so each stays under its own group.
@@ -337,11 +340,11 @@ def _score_axes(ax, labels: list[str], x: np.ndarray, n_detail: int, ylabel: str
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=ncol)
 
 
-def extraction_scores(strict: pl.DataFrame) -> Figure:
+def extraction_scores(strict: pl.DataFrame, gold_counts: dict[str, int]) -> Figure:
     """Strict precision, recall and F1 of one system, per label and overall, with the F1 bootstrap confidence
     interval as a whisker (the bootstrap only gives intervals for F1). strict has the columns label, precision,
     recall, f1, f1 low and f1 high, one row per label in plotting order; labels starting with "overall" are drawn
-    after a gap, as the summary rows."""
+    after a gap, as the summary rows. gold_counts is the number of gold spans of each label, shown under it."""
     labels = strict["label"].to_list()
     x, n_detail = _label_positions(labels)
     width = 0.26
@@ -359,7 +362,7 @@ def extraction_scores(strict: pl.DataFrame) -> Figure:
             for xi, value, top in zip(x + offset, values, high):
                 ax.text(xi, top + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=6,
                         color=TEXT_COLOR)
-    _score_axes(ax, labels, x, n_detail, "Pontszám (szigorú)", ncol=3)
+    _score_axes(ax, labels, x, n_detail, "Pontszám (szigorú)", ncol=3, gold_counts=gold_counts)
     return fig
 
 
@@ -372,10 +375,11 @@ HU_SYSTEM_LABELS = {
 }
 
 
-def system_comparison(f1: pl.DataFrame, systems: list[str]) -> Figure:
+def system_comparison(f1: pl.DataFrame, systems: list[str], gold_counts: dict[str, int]) -> Figure:
     """Strict F1 of the systems side by side, in the given order, per label and overall, with its bootstrap
     confidence interval as a whisker. f1 has the columns label, system, f1, f1 low and f1 high, the labels in
-    plotting order; labels starting with "overall" are drawn after a gap."""
+    plotting order; labels starting with "overall" are drawn after a gap. gold_counts is the number of gold spans
+    of each label, shown under it."""
     labels = f1["label"].unique(maintain_order=True).to_list()
     x, n_detail = _label_positions(labels)
     width = 0.76 / len(systems)
@@ -396,7 +400,7 @@ def system_comparison(f1: pl.DataFrame, systems: list[str]) -> Figure:
         for xi, value, high in zip(x + offset, values, rows["f1 high"].to_numpy()):
             ax.text(xi, high + 0.015, hu_number(value, 3), ha="center", va="bottom", fontsize=label_size,
                     color=TEXT_COLOR)
-    _score_axes(ax, labels, x, n_detail, "F1 (szigorú)", ncol=len(systems))
+    _score_axes(ax, labels, x, n_detail, "F1 (szigorú)", ncol=len(systems), gold_counts=gold_counts)
     return fig
 
 
