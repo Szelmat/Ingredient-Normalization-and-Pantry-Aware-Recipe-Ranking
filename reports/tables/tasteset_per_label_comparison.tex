@@ -1,0 +1,20 @@
+\begin{tabular}{lrrrrrl}
+\toprule
+Címke & $n$ & \begin{tabular}[b]{@{}r@{}}MiniLM\\(33M)\end{tabular} & \begin{tabular}[b]{@{}r@{}}DistilBERT\\(66M)\end{tabular} & \begin{tabular}[b]{@{}r@{}}BERT-B-u\\(110M)\end{tabular} & \begin{tabular}[b]{@{}r@{}}Legjobb\\publikált\end{tabular} & Modell \\
+\midrule
+FOOD & 5\,686 & \textbf{0,934}\,{\scriptsize$\pm$0,008} & 0,927\,{\scriptsize$\pm$0,011} & 0,921\,{\scriptsize$\pm$0,006} & 0,932 & BERT-L-c \\
+QUANTITY & 5\,418 & 0,985\,{\scriptsize$\pm$0,004} & 0,985\,{\scriptsize$\pm$0,003} & 0,982\,{\scriptsize$\pm$0,002} & 0,986 & BERT-B-c \\
+UNIT & 4\,519 & \textbf{0,983}\,{\scriptsize$\pm$0,003} & 0,983\,{\scriptsize$\pm$0,003} & 0,979\,{\scriptsize$\pm$0,008} & 0,983 & BERT-B-c \\
+PROCESS & 1\,542 & 0,926\,{\scriptsize$\pm$0,013} & 0,917\,{\scriptsize$\pm$0,013} & 0,928\,{\scriptsize$\pm$0,008} & 0,939 & BERT-L-c \\
+PHYSICAL\_QUALITY & 1\,183 & 0,807\,{\scriptsize$\pm$0,008} & 0,803\,{\scriptsize$\pm$0,025} & 0,824\,{\scriptsize$\pm$0,032} & 0,830 & BERT-B-c \\
+COLOR & 337 & 0,899\,{\scriptsize$\pm$0,029} & 0,911\,{\scriptsize$\pm$0,024} & 0,907\,{\scriptsize$\pm$0,022} & 0,931 & BERT+CRF \\
+TRADE\_NAME & 231 & 0,466\,{\scriptsize$\pm$0,080} & 0,442\,{\scriptsize$\pm$0,061} & 0,444\,{\scriptsize$\pm$0,107} & 0,612 & BERT-L-c \\
+TASTE & 187 & 0,868\,{\scriptsize$\pm$0,063} & 0,861\,{\scriptsize$\pm$0,060} & 0,848\,{\scriptsize$\pm$0,030} & 0,876 & BERT-L-c \\
+PURPOSE & 134 & 0,847\,{\scriptsize$\pm$0,069} & 0,816\,{\scriptsize$\pm$0,089} & 0,832\,{\scriptsize$\pm$0,056} & 0,875 & BERT-B-c \\
+EXAMPLE & 118 & 0,320\,{\scriptsize$\pm$0,153} & 0,372\,{\scriptsize$\pm$0,161} & 0,422\,{\scriptsize$\pm$0,069} & 0,537 & LUKE \\
+DIET & 96 & 0,715\,{\scriptsize$\pm$0,073} & 0,688\,{\scriptsize$\pm$0,087} & 0,668\,{\scriptsize$\pm$0,101} & 0,751 & BERT+CRF \\
+PART & 92 & 0,721\,{\scriptsize$\pm$0,074} & 0,821\,{\scriptsize$\pm$0,100} & 0,744\,{\scriptsize$\pm$0,014} & 0,831 & BERT-L-c \\
+\midrule
+összesen & 19\,566 & 0,937\,{\scriptsize$\pm$0,004} & 0,934\,{\scriptsize$\pm$0,007} & 0,933\,{\scriptsize$\pm$0,007} & 0,943 & BERT-L-c \\
+\bottomrule
+\end{tabular}

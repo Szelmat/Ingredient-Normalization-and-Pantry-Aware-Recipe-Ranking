@@ -192,29 +192,45 @@ def encode(tokenizer, examples: list[Example], max_length: int) -> tuple[list[di
     return features, lost
 
 
-def entity_f1(true_tags: list[list[str]], pred_tags: list[list[str]], types: list[str]) -> float:
-    """Micro F1 over the entities of the given types, where an entity counts only if its type, first and last
-    word all match. Tags are decoded as at inference: an I- tag that does not continue an entity of its type
-    starts a new one (seqeval's default mode)."""
+def _entities(tags: list[list[str]], types: list[str]) -> set[tuple]:
+    """(line, type, first word, last word) of every entity of the given types. Tags are decoded as at inference:
+    an I- tag that does not continue an entity of its type starts a new one (seqeval's default mode)."""
     from seqeval.metrics.sequence_labeling import get_entities
 
-    def entities(tags: list[list[str]]) -> set[tuple]:
-        return {(n, *e) for n, line in enumerate(tags) for e in get_entities(line) if e[0] in types}
+    return {(n, *e) for n, line in enumerate(tags) for e in get_entities(line) if e[0] in types}
 
-    true, pred = entities(true_tags), entities(pred_tags)
+
+def entity_f1(true_tags: list[list[str]], pred_tags: list[list[str]], types: list[str]) -> float:
+    """Micro F1 over the entities of the given types, where an entity counts only if its type, first and last
+    word all match."""
+    true, pred = _entities(true_tags, types), _entities(pred_tags, types)
     return 2 * len(true & pred) / (len(true) + len(pred)) if true or pred else 0.0
+
+
+def type_counts(true_tags: list[list[str]], pred_tags: list[list[str]]) -> dict[str, int]:
+    """Per TASTEset type, the matched (`{type}_tp`), gold (`{type}_true`) and predicted (`{type}_pred`) entities,
+    matched as in entity_f1. Counts rather than F1, so that folds can be pooled and a type absent from a fold is
+    not scored 0."""
+    true, pred = _entities(true_tags, TYPES), _entities(pred_tags, TYPES)
+    counts = {}
+    for t in TYPES:
+        true_t, pred_t = {e for e in true if e[1] == t}, {e for e in pred if e[1] == t}
+        counts |= {f"{t}_tp": len(true_t & pred_t), f"{t}_true": len(true_t), f"{t}_pred": len(pred_t)}
+    return counts
 
 
 def compute_metrics(eval_pred) -> dict[str, float]:
     """Dev F1 for the Trainer, on the first subword of each word (the tokens with a label): over all TASTEset types
-    (`f1`, used for model selection) and over the core types the extraction is scored on (`f1_core`)."""
+    (`f1`, used for model selection) and over the core types the extraction is scored on (`f1_core`), plus the
+    per-type entity counts (`type_counts`)."""
     logits, label_ids = eval_pred
     true_tags, pred_tags = [], []
     for line_logits, line_labels in zip(logits, label_ids):
         words = line_labels != IGNORE
         true_tags.append([LABELS[i] for i in line_labels[words]])
         pred_tags.append([LABELS[i] for i in line_logits[words].argmax(-1)])
-    return {"f1": entity_f1(true_tags, pred_tags, TYPES), "f1_core": entity_f1(true_tags, pred_tags, CORE_LABELS)}
+    return {"f1": entity_f1(true_tags, pred_tags, TYPES), "f1_core": entity_f1(true_tags, pred_tags, CORE_LABELS),
+            **type_counts(true_tags, pred_tags)}
 
 
 # --- Inference --------------------------------------------------------------------------------------------------
